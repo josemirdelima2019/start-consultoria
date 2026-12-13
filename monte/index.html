@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monte seu catálogo – Start Consultoria</title>
+<meta name="description" content="Monte o catálogo digital da sua loja em minutos: fotos, preços e pedido direto no seu WhatsApp. Teste grátis por 24 horas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F1F5F9;color:#0F172A;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:#0F172A;color:#fff;position:sticky;top:0;z-index:20}
+.top .in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.marca{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700}
+.marca i{width:30px;height:30px;border-radius:8px;background:#1D4ED8;display:flex;align-items:center;justify-content:center}
+.top .sp{flex:1}
+.top .lnk{font-size:14px;color:#CBD5E1;background:none;border:0;cursor:pointer;text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.intro{grid-column:1/-1}
+.intro h1{font-size:30px;line-height:1.15}
+.intro p{color:#475569;margin:8px 0 0;max-width:720px}
+.tag{display:inline-flex;border-radius:8px;overflow:hidden;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#fff;margin-bottom:10px}
+.tag b{background:#0F172A;padding:5px 9px}.tag span{background:#1D4ED8;padding:5px 10px}
+.passos{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.passo{flex:1;min-width:130px;border:1px solid #CBD5E1;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.passo .n{width:24px;height:24px;border-radius:7px;background:#E2E8F0;color:#0F172A;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.passo.on{border-color:#1D4ED8;box-shadow:0 0 0 2px #BFDBFE}
+.passo.on .n{background:#1D4ED8;color:#fff}
+.passo.ok .n{background:#10B981;color:#fff}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:20px;margin-bottom:4px}
+.card .sub{color:#64748B;font-size:14px;margin:0 0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.campo{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.campo label{font-size:13px;font-weight:600;color:#334155}
+.campo label em{color:#DC2626;font-style:normal}
+.campo small{color:#64748B;font-size:12px}
+input[type=text],input[type=tel],input[type=email],input[type=password],textarea,select{width:100%;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;background:#fff;font-size:15px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#1D4ED8;box-shadow:0 0 0 3px #DBEAFE}
+textarea{resize:vertical;min-height:70px}
+.slug{display:flex;align-items:stretch;border:1px solid #CBD5E1;border-radius:10px;overflow:hidden;background:#F8FAFC}
+.slug span{padding:10px 0 10px 12px;color:#64748B;font-size:14px;white-space:nowrap;display:flex;align-items:center}
+.slug input{border:0;border-radius:0;background:#fff;padding-left:4px}
+.cores{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cor{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #CBD5E1;cursor:pointer}
+.cor.on{box-shadow:0 0 0 2px #0F172A}
+.cores input[type=color]{width:40px;height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+.foto-in{display:flex;align-items:center;gap:12px}
+.foto-box{width:72px;height:72px;border-radius:12px;border:2px dashed #CBD5E1;background:#F8FAFC center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:26px;flex:none;cursor:pointer}
+.foto-box.tem{border-style:solid;border-color:#E2E8F0;font-size:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:15px;text-decoration:none}
+.btn.pri{background:#1D4ED8;color:#fff}.btn.pri:hover{background:#2563EB}
+.btn.esc{background:#0F172A;color:#fff}
+.btn.cla{background:#fff;color:#0F172A;border:1px solid #CBD5E1}
+.btn.zap{background:#16A34A;color:#fff}
+.btn.peq{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:wait}
+.acoes{display:flex;gap:10px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+.lista{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.item{display:flex;align-items:center;gap:10px;border:1px solid #E2E8F0;border-radius:12px;padding:8px;background:#fff}
+.item .th{width:52px;height:52px;border-radius:9px;background:#F1F5F9 center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;color:#94A3B8}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx span{font-size:12px;color:#64748B}
+.item .bt{display:flex;gap:4px}
+.item .bt button{width:32px;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;cursor:pointer;font-size:14px}
+.item .bt button:hover{background:#F1F5F9}
+.vazio{border:2px dashed #CBD5E1;border-radius:12px;padding:18px;text-align:center;color:#64748B;font-size:14px}
+.novo{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:14px}
+.novo h3{font-size:16px;margin-bottom:10px}
+.aviso{border-radius:12px;padding:12px 14px;font-size:14px;margin:10px 0}
+.aviso.az{background:#EFF6FF;color:#1E3A8A;border:1px solid #BFDBFE}
+.aviso.ve{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}
+.aviso.vm{background:#FEF2F2;color:#991B1B;border:1px solid #FECACA}
+.aviso.am{background:#FFFBEB;color:#92400E;border:1px solid #FDE68A}
+.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 14px}
+.plano{border:1px solid #E2E8F0;border-radius:12px;padding:12px;text-align:center}
+.plano b{display:block;font-size:20px;font-family:'Space Grotesk',sans-serif}
+.plano span{font-size:12px;color:#64748B}
+.plano.dest{border-color:#1D4ED8;background:#EFF6FF}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#334155;margin:6px 0 12px}
+.check input{margin-top:3px;width:18px;height:18px;flex:none}
+.pronto{text-align:center}
+.pronto .link{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.pronto .link input{flex:1;min-width:200px;font-weight:600;color:#1D4ED8}
+.hide{display:none!important}
+/* prévia no celular */
+.previa{position:sticky;top:70px}
+.previa .rot{font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.12em;margin:0 0 8px;text-align:center}
+.cel{width:340px;margin:0 auto;border:10px solid #0F172A;border-radius:38px;background:#fff;height:640px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(15,23,42,.35);position:relative}
+.cel-tela{height:100%;overflow-y:auto;background:#F8FAFC}
+.cel-tela::-webkit-scrollbar{width:0}
+.ver-previa{display:none}
+/* estilos do catálogo (os mesmos da página pública) */
+.cat-top{color:#fff;padding:22px 16px 18px;text-align:center}
+.cat-logo{width:72px;height:72px;border-radius:18px;background:#fff center/contain no-repeat;margin:0 auto 10px;box-shadow:0 4px 10px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;font-family:'Space Grotesk',sans-serif}
+.cat-top h1{font-size:21px}
+.cat-top p{font-size:13px;opacity:.9;margin:6px 0 0}
+.cat-busca{padding:12px 12px 0}
+.cat-busca input{border-radius:999px;padding:9px 14px;font-size:14px}
+.cat-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 12px}
+.cat-chips::-webkit-scrollbar{height:0}
+.cat-chip{white-space:nowrap;border:1px solid #E2E8F0;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px 90px}
+.cat-prod{background:#fff;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.cat-prod .ft{aspect-ratio:1/1;background:#F1F5F9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#CBD5E1;font-size:30px}
+.cat-prod .if{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.cat-prod h3{font-family:Inter,sans-serif;font-size:13px;font-weight:600;line-height:1.3}
+.cat-prod .ds{font-size:11px;color:#64748B;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cat-prod .pr{font-weight:800;font-size:15px;margin-top:auto}
+.cat-prod .pr.cons{font-size:12px;font-weight:600;color:#64748B}
+.cat-prod button{border:0;border-radius:9px;padding:8px;font-weight:700;color:#fff;cursor:pointer;font-size:13px}
+.cat-vazio{grid-column:1/-1;text-align:center;color:#94A3B8;font-size:13px;padding:30px 10px}
+@media (max-width:980px){
+  .wrap{grid-template-columns:1fr}
+  .previa{position:static;display:none}
+  .previa.aberta{display:block}
+  .ver-previa{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:30;box-shadow:0 10px 25px rgba(15,23,42,.35)}
+}
+@media (max-width:560px){
+  .grid2{grid-template-columns:1fr}
+  .planos{grid-template-columns:1fr}
+  .intro h1{font-size:24px}
+  .cel{width:100%;max-width:340px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a href="../" class="marca"><i><svg width="13" height="13" viewBox="0 0 24 24"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></i>Start Consultoria</a>
+    <span class="sp"></span>
+    <span id="quem" class="lnk hide" style="text-decoration:none"></span>
+    <button id="btnEntrar" class="lnk" type="button">Já tenho catálogo – entrar</button>
+    <button id="btnSair" class="lnk hide" type="button">Sair</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <span class="tag"><b>Monte seu</b><span>catálogo</span></span>
+    <h1>Seu catálogo digital pronto em minutos, feito por você.</h1>
+    <p>Coloque o nome da loja, suas fotos e preços. Seu cliente escolhe os itens e o pedido chega pronto no seu WhatsApp. <b>Teste grátis por 24 horas</b>, sem cartão.</p>
+  </div>
+
+  <section>
+    <div class="passos" role="tablist">
+      <button class="passo on" data-passo="1" type="button"><span class="n">1</span>Sua loja</button>
+      <button class="passo" data-passo="2" type="button"><span class="n">2</span>Seus produtos</button>
+      <button class="passo" data-passo="3" type="button"><span class="n">3</span>Publicar</button>
+    </div>
+
+    <!-- PASSO 1 -->
+    <div class="card" id="p1">
+      <h2>Dados da loja</h2>
+      <p class="sub">É o que aparece no topo do seu catálogo.</p>
+      <div class="grid2">
+        <div class="campo"><label for="fNome">Nome da loja <em>*</em></label><input id="fNome" type="text" maxlength="80" placeholder="Ex.: Ateliê da Maria"></div>
+        <div class="campo"><label for="fResp">Seu nome</label><input id="fResp" type="text" maxlength="80" placeholder="Quem cuida da loja"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label for="fZap">WhatsApp que recebe os pedidos <em>*</em></label><input id="fZap" type="tel" maxlength="20" placeholder="(83) 99999-9999"></div>
+        <div class="campo"><label for="fSlug">Endereço do catálogo <em>*</em></label>
+          <div class="slug"><span>labmobile.com.br/c/?l=</span><input id="fSlug" type="text" maxlength="40" placeholder="minha-loja"></div>
+          <small>Só letras minúsculas, números e hífen.</small></div>
+      </div>
+      <div class="campo"><label for="fDesc">Frase de apresentação</label><textarea id="fDesc" maxlength="300" placeholder="Ex.: Moda feminina com entrega em João Pessoa. Peça pelo WhatsApp!"></textarea></div>
+      <div class="grid2">
+        <div class="campo"><label>Logo (opcional)</label>
+          <div class="foto-in"><div class="foto-box" id="logoBox" title="Escolher logo">＋</div>
+          <div><button class="btn cla peq" type="button" id="logoBtn">Escolher imagem</button> <button class="btn cla peq hide" type="button" id="logoTira">Remover</button></div></div>
+          <input type="file" id="logoArq" accept="image/*" class="hide"></div>
+        <div class="campo"><label>Cor do catálogo</label>
+          <div class="cores" id="cores"></div></div>
+      </div>
+      <div class="acoes"><span></span><button class="btn pri" type="button" data-ir="2">Próximo: produtos →</button></div>
+    </div>
+
+    <!-- PASSO 2 -->
+    <div class="card hide" id="p2">
+      <h2>Seus produtos</h2>
+      <p class="sub">Adicione um por um. Você pode editar ou mudar a ordem depois.</p>
+      <div class="novo">
+        <h3 id="novoTit">Adicionar produto</h3>
+        <div class="foto-in" style="margin-bottom:12px"><div class="foto-box" id="prodBox" title="Escolher foto">📷</div>
+          <div><button class="btn cla peq" type="button" id="prodBtn">Foto do produto</button><br><small style="color:#64748B">Tire na hora ou escolha da galeria.</small></div>
+          <input type="file" id="prodArq" accept="image/*" class="hide"></div>
+        <div class="grid2">
+          <div class="campo"><label for="pNome">Nome do produto <em>*</em></label><input id="pNome" type="text" maxlength="100" placeholder="Ex.: Vestido floral"></div>
+          <div class="campo"><label for="pPreco">Preço (R$)</label><input id="pPreco" type="text" inputmode="decimal" maxlength="12" placeholder="Ex.: 89,90 — vazio = sob consulta"></div>
+        </div>
+        <div class="grid2">
+          <div class="campo"><label for="pCat">Categoria</label><input id="pCat" type="text" maxlength="50" list="listaCats" placeholder="Ex.: Vestidos"><datalist id="listaCats"></datalist></div>
+          <div class="campo"><label for="pDesc">Detalhes</label><input id="pDesc" type="text" maxlength="500" placeholder="Tamanhos, cores, medidas…"></div>
+        </div>
+        <div class="acoes"><button class="btn cla peq hide" type="button" id="pCancela">Cancelar edição</button><button class="btn esc" type="button" id="pAdd">＋ Adicionar produto</button></div>
+      </div>
+      <div class="lista" id="lista"></div>
+      <div class="acoes" style="margin-top:16px"><button class="btn cla" type="button" data-ir="1">← Voltar</button><button class="btn pri" type="button" data-ir="3">Próximo: publicar →</button></div>
+    </div>
+
+    <!-- PASSO 3 -->
+    <div class="card hide" id="p3">
+      <div id="pubForm">
+        <h2 id="pubTit">Publicar meu catálogo</h2>
+        <p class="sub" id="pubSub">Crie seu acesso para colocar o catálogo no ar e poder editar quando quiser.</p>
+        <div id="blocoPlanos">
+          <div class="planos">
+            <div class="plano dest"><span>Agora</span><b>Grátis</b><span>24 horas de teste</span></div>
+            <div class="plano"><span>1º mês</span><b>R$ 199</b><span>ativação + suporte</span></div>
+            <div class="plano"><span>Depois</span><b>R$ 99</b><span>por mês</span></div>
+          </div>
+        </div>
+        <div id="blocoConta">
+          <div class="grid2">
+            <div class="campo"><label for="cEmail">E-mail <em>*</em></label><input id="cEmail" type="email" autocomplete="email" placeholder="voce@email.com"></div>
+            <div class="campo"><label for="cSenha">Crie uma senha <em>*</em></label><input id="cSenha" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="cAceite"> <span>Entendi: o catálogo fica no ar por 24 horas grátis. Para continuar depois, pago R$ 199 no 1º mês e R$ 99 nos meses seguintes. Sem pagamento, ele sai do ar, mas meus dados ficam guardados.</span></label>
+        </div>
+        <div id="resumo" class="aviso az"></div>
+        <div id="msg" class="aviso hide"></div>
+        <div class="acoes"><button class="btn cla" type="button" data-ir="2">← Voltar</button><button class="btn pri" type="button" id="btnPublicar">🚀 Publicar catálogo</button></div>
+      </div>
+      <div id="pubOk" class="pronto hide">
+        <h2>Seu catálogo está no ar! 🎉</h2>
+        <p class="sub" id="okPrazo"></p>
+        <div class="link"><input id="okLink" type="text" readonly><button class="btn esc" type="button" id="okCopiar">Copiar link</button></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a class="btn pri" id="okAbrir" target="_blank" rel="noopener">Abrir meu catálogo</a>
+          <a class="btn zap" id="okZap" target="_blank" rel="noopener">Divulgar no WhatsApp</a>
+          <button class="btn cla" type="button" id="okEditar">Continuar editando</button>
+        </div>
+        <div class="aviso am" style="text-align:left;margin-top:16px">Coloque esse link na bio do Instagram e no status do WhatsApp. Para manter o catálogo no ar depois do teste, fale com a Start: <a id="okAtivar" target="_blank" rel="noopener"><b>quero ativar meu catálogo</b></a>.</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="previa" id="previa">
+    <p class="rot">Prévia no celular do cliente</p>
+    <div class="cel"><div class="cel-tela" id="tela"></div></div>
+  </aside>
+</main>
+
+<button class="btn esc ver-previa" type="button" id="verPrevia">👁 Ver como está ficando</button>
+
+<!-- Entrar -->
+<div id="modalEntrar" class="hide" style="position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:100%;max-width:400px">
+    <h2>Entrar no meu catálogo</h2>
+    <p class="sub">Use o e-mail e a senha que você criou.</p>
+    <div class="campo"><label for="eEmail">E-mail</label><input id="eEmail" type="email" autocomplete="email"></div>
+    <div class="campo"><label for="eSenha">Senha</label><input id="eSenha" type="password" autocomplete="current-password"></div>
+    <div id="eMsg" class="aviso hide"></div>
+    <div class="acoes"><button class="lnk" style="color:#1D4ED8;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0" type="button" id="eEsqueci">Esqueci a senha</button>
+      <span style="display:flex;gap:8px"><button class="btn cla" type="button" id="eFechar">Fechar</button><button class="btn pri" type="button" id="eOk">Entrar</button></span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+// ===== Configuração =====
+var SUPABASE_URL = 'https://xnxnydpwxgufbdtpocdq.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_eFHQUrxagFbhMU_sARDblQ_Ff0xG6vq';
+var ZAP_START = '5583998628690';
+var BASE_CATALOGO = 'https://labmobile.com.br/c/?l=';
+var CHAVE_RASCUNHO = 'start_monte_rascunho_v1';
+var CORES = ['#1D4ED8','#0F172A','#DC2626','#DB2777','#9333EA','#059669','#EA580C','#CA8A04','#0891B2','#7C2D12'];
+
+var db = null;
+try { if (window.supabase) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function soDig(s){ return String(s||'').replace(/\D/g,''); }
+function moeda(v){ return 'R$ ' + Number(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function lerPreco(s){ s = String(s||'').trim().replace(/[R$\s]/g,''); if(!s) return null; if(s.indexOf(',')>=0) s = s.replace(/\./g,'').replace(',','.'); var n = parseFloat(s); return isFinite(n) && n >= 0 ? Math.round(n*100)/100 : NaN; }
+function fazSlug(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,''); }
+function slugOk(s){ return /^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/.test(s); }
+function zapLink(d){ d = soDig(d); if (d.length <= 11) d = '55' + d; return d; }
+
+// ===== Estado =====
+var est = { loja:{ nome:'', responsavel:'', whatsapp:'', slug:'', descricao:'', cor:'#1D4ED8', logo:'' }, produtos:[], slugManual:false };
+var lojaId = null, usuario = null, editando = null, fotoNova = '', filtroPrev = 'Todos', buscaPrev = '';
+
+function salvarRascunho(){
+  try { localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(est)); }
+  catch(e) {
+    // sem espaço: guarda sem as fotos ainda não enviadas
+    try { var leve = JSON.parse(JSON.stringify(est)); leve.produtos.forEach(function(p){ if (/^data:/.test(p.foto)) p.foto=''; }); if (/^data:/.test(leve.loja.logo)) leve.loja.logo=''; localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(leve)); } catch(e2) {}
+  }
+}
+function lerRascunho(){
+  try { var r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO)||'null'); if (r && r.loja) { est = r; est.produtos = est.produtos || []; } } catch(e) {}
+}
+
+// ===== Imagens: reduz antes de enviar =====
+function reduzir(arquivo, max, tipo){
+  return new Promise(function(ok, falha){
+    if (!arquivo || !/^image\//.test(arquivo.type)) return falha(new Error('Escolha um arquivo de imagem.'));
+    var url = URL.createObjectURL(arquivo), img = new Image();
+    img.onload = function(){
+      var e = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement('canvas'); c.width = Math.round(img.width*e); c.height = Math.round(img.height*e);
+      var x = c.getContext('2d');
+      if (tipo === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); }
+      x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL(tipo, .82));
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); falha(new Error('Não consegui abrir essa imagem.')); };
+    img.src = url;
+  });
+}
+
+// ===== Passos =====
+var passoAtual = 1;
+function irPasso(n){
+  if (n > 1 && !validaLoja(true)) n = 1;
+  passoAtual = n;
+  [1,2,3].forEach(function(i){ $('p'+i).classList.toggle('hide', i !== n); });
+  document.querySelectorAll('.passo').forEach(function(b){ var i = +b.dataset.passo; b.classList.toggle('on', i === n); b.classList.toggle('ok', i < n); });
+  if (n === 3) montaResumo();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('[data-passo]').forEach(function(b){ b.onclick = function(){ irPasso(+b.dataset.passo); }; });
+document.querySelectorAll('[data-ir]').forEach(function(b){ b.onclick = function(){ irPasso(+b.dataset.ir); }; });
+
+function validaLoja(avisar){
+  var l = est.loja, erro = '';
+  if (l.nome.trim().length < 2) erro = 'Preencha o nome da loja.';
+  else if (soDig(l.whatsapp).length < 10 || soDig(l.whatsapp).length > 13) erro = 'Preencha o WhatsApp com DDD.';
+  else if (!slugOk(l.slug)) erro = 'O endereço do catálogo precisa ter de 3 a 40 letras minúsculas, números ou hífen.';
+  if (erro && avisar) { alerta(erro, 'vm', true); }
+  return !erro;
+}
+function alerta(t, tipo, noPasso1){
+  if (noPasso1) {
+    var a = $('p1').querySelector('.aviso'); if (!a) { a = document.createElement('div'); $('p1').insertBefore(a, $('p1').querySelector('.acoes')); }
+    a.className = 'aviso ' + tipo; a.textContent = t; return;
+  }
+  var m = $('msg'); m.className = 'aviso ' + tipo; m.innerHTML = t;
+}
+
+// ===== Passo 1: campos =====
+function preencheLoja(){
+  var l = est.loja;
+  $('fNome').value = l.nome; $('fResp').value = l.responsavel; $('fZap').value = l.whatsapp; $('fSlug').value = l.slug; $('fDesc').value = l.descricao;
+  mostraLogo(); montaCores();
+}
+$('fNome').oninput = function(){ est.loja.nome = this.value; if (!est.slugManual && !lojaId) { est.loja.slug = fazSlug(this.value); $('fSlug').value = est.loja.slug; } mudou(); };
+$('fResp').oninput = function(){ est.loja.responsavel = this.value; mudou(); };
+$('fZap').oninput = function(){ est.loja.whatsapp = this.value; mudou(); };
+$('fDesc').oninput = function(){ est.loja.descricao = this.value; mudou(); };
+$('fSlug').oninput = function(){ var s = this.value.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40); if (s !== this.value) this.value = s; est.loja.slug = s; est.slugManual = true; mudou(); };
+
+function montaCores(){
+  var h = CORES.map(function(c){ return '<button type="button" class="cor' + (c.toLowerCase() === est.loja.cor.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" data-cor="' + c + '" aria-label="Cor ' + c + '"></button>'; }).join('');
+  h += '<input type="color" id="corLivre" value="' + est.loja.cor + '" title="Outra cor">';
+  $('cores').innerHTML = h;
+  $('cores').querySelectorAll('.cor').forEach(function(b){ b.onclick = function(){ est.loja.cor = b.dataset.cor; montaCores(); mudou(); }; });
+  $('corLivre').oninput = function(){ est.loja.cor = this.value.toUpperCase(); mudou(); };
+  $('corLivre').onchange = function(){ montaCores(); };
+}
+function mostraLogo(){
+  var b = $('logoBox'), tem = !!est.loja.logo;
+  b.classList.toggle('tem', tem); b.style.backgroundImage = tem ? 'url("' + est.loja.logo + '")' : '';
+  $('logoTira').classList.toggle('hide', !tem);
+}
+$('logoBox').onclick = $('logoBtn').onclick = function(){ $('logoArq').click(); };
+$('logoArq').onchange = function(){
+  var f = this.files[0]; this.value = ''; if (!f) return;
+  reduzir(f, 400, 'image/png').then(function(d){ est.loja.logo = d; mostraLogo(); mudou(); }).catch(function(e){ alert(e.message); });
+};
+$('logoTira').onclick = function(){ est.loja.logo = ''; mostraLogo(); mudou(); };
+
+// ===== Passo 2: produtos =====
+function mostraFotoNova(){ var b = $('prodBox'); b.classList.toggle('tem', !!fotoNova); b.style.backgroundImage = fotoNova ? 'url("' + fotoNova + '")' : ''; }
+$('prodBox').onclick = $('prodBtn').onclick = function(){ $('prodArq').click(); };
+$('prodArq').onchange = function(){
+  var f = this.files[0]; this.value = ''; if (!f) return;
+  $('prodBtn').textContent = 'Carregando…';
+  reduzir(f, 900, 'image/jpeg').then(function(d){ fotoNova = d; mostraFotoNova(); }).catch(function(e){ alert(e.message); }).then(function(){ $('prodBtn').textContent = 'Trocar foto'; });
+};
+function limpaForm(){
+  editando = null; fotoNova = ''; mostraFotoNova();
+  $('pNome').value = $('pPreco').value = $('pCat').value = $('pDesc').value = '';
+  $('novoTit').textContent = 'Adicionar produto'; $('pAdd').textContent = '＋ Adicionar produto'; $('pCancela').classList.add('hide'); $('prodBtn').textContent = 'Foto do produto';
+}
+$('pCancela').onclick = limpaForm;
+$('pAdd').onclick = function(){
+  var nome = $('pNome').value.trim(), preco = lerPreco($('pPreco').value);
+  if (!nome) { alert('Coloque o nome do produto.'); $('pNome').focus(); return; }
+  if (Number.isNaN(preco)) { alert('Preço inválido. Use só números, ex.: 89,90'); $('pPreco').focus(); return; }
+  var p = { nome: nome, preco: preco, categoria: $('pCat').value.trim(), descricao: $('pDesc').value.trim(), foto: fotoNova };
+  if (editando !== null) { p.uid = est.produtos[editando].uid; est.produtos[editando] = p; }
+  else { if (est.produtos.length >= 300) { alert('Limite de 300 produtos.'); return; } p.uid = Date.now().toString(36) + Math.random().toString(36).slice(2,6); est.produtos.push(p); }
+  var cat = p.categoria; limpaForm(); $('pCat').value = cat; // mantém a categoria para o próximo
+  mudou(); $('pNome').focus();
+};
+function montaLista(){
+  var L = $('lista');
+  if (!est.produtos.length) { L.innerHTML = '<div class="vazio">Nenhum produto ainda. Adicione o primeiro acima. 👆</div>'; }
+  else L.innerHTML = est.produtos.map(function(p, i){
+    return '<div class="item"><div class="th" style="' + (p.foto ? 'background-image:url(&quot;' + esc(p.foto) + '&quot;)' : '') + '">' + (p.foto ? '' : '📷') + '</div>' +
+      '<div class="tx"><b>' + esc(p.nome) + '</b><span>' + (p.preco == null ? 'Sob consulta' : moeda(p.preco)) + (p.categoria ? ' · ' + esc(p.categoria) : '') + '</span></div>' +
+      '<div class="bt"><button type="button" data-a="sobe" data-i="' + i + '" title="Subir">↑</button><button type="button" data-a="desce" data-i="' + i + '" title="Descer">↓</button><button type="button" data-a="edita" data-i="' + i + '" title="Editar">✏️</button><button type="button" data-a="tira" data-i="' + i + '" title="Remover">🗑</button></div></div>';
+  }).join('');
+  L.querySelectorAll('button[data-a]').forEach(function(b){ b.onclick = function(){
+    var i = +b.dataset.i, P = est.produtos;
+    if (b.dataset.a === 'sobe' && i > 0) { P.splice(i-1, 0, P.splice(i,1)[0]); }
+    else if (b.dataset.a === 'desce' && i < P.length-1) { P.splice(i+1, 0, P.splice(i,1)[0]); }
+    else if (b.dataset.a === 'tira') { if (!confirm('Remover "' + P[i].nome + '"?')) return; P.splice(i,1); if (editando === i) limpaForm(); }
+    else if (b.dataset.a === 'edita') {
+      var p = P[i]; editando = i; fotoNova = p.foto || ''; mostraFotoNova();
+      $('pNome').value = p.nome; $('pPreco').value = p.preco == null ? '' : String(p.preco).replace('.',','); $('pCat').value = p.categoria || ''; $('pDesc').value = p.descricao || '';
+      $('novoTit').textContent = 'Editando: ' + p.nome; $('pAdd').textContent = '✓ Salvar produto'; $('pCancela').classList.remove('hide'); $('prodBtn').textContent = 'Trocar foto';
+      $('p2').scrollIntoView({ behavior: 'smooth' }); return;
+    }
+    mudou();
+  }; });
+  var cats = []; est.produtos.forEach(function(p){ if (p.categoria && cats.indexOf(p.categoria) < 0) cats.push(p.categoria); });
+  $('listaCats').innerHTML = cats.map(function(c){ return '<option value="' + esc(c) + '">'; }).join('');
+}
+
+// ===== Prévia (mesmo visual da página pública) =====
+function prevTela(){
+  var l = est.loja, cor = /^#[0-9a-f]{6}$/i.test(l.cor) ? l.cor : '#1D4ED8';
+  var cats = ['Todos']; est.produtos.forEach(function(p){ if (p.categoria && cats.indexOf(p.categoria) < 0) cats.push(p.categoria); });
+  if (cats.indexOf(filtroPrev) < 0) filtroPrev = 'Todos';
+  var q = buscaPrev.toLowerCase();
+  var lista = est.produtos.filter(function(p){ return (filtroPrev === 'Todos' || p.categoria === filtroPrev) && (!q || (p.nome + ' ' + (p.descricao||'')).toLowerCase().indexOf(q) >= 0); });
+  var ini = (l.nome.trim()[0] || 'S').toUpperCase();
+  var h = '<div class="cat-top" style="background:' + cor + '">' +
+    '<div class="cat-logo" style="' + (l.logo ? 'background-image:url(&quot;' + esc(l.logo) + '&quot;)' : 'color:' + cor) + '">' + (l.logo ? '' : esc(ini)) + '</div>' +
+    '<h1>' + esc(l.nome || 'Nome da sua loja') + '</h1>' + (l.descricao ? '<p>' + esc(l.descricao) + '</p>' : '<p>Sua frase de apresentação aparece aqui</p>') + '</div>' +
+    '<div class="cat-busca"><input type="text" id="prevBusca" placeholder="🔎 Buscar produto" value="' + esc(buscaPrev) + '"></div>' +
+    (cats.length > 2 ? '<div class="cat-chips">' + cats.map(function(c){ var on = c === filtroPrev; return '<button type="button" class="cat-chip" data-c="' + esc(c) + '" style="' + (on ? 'background:' + cor + ';color:#fff;border-color:' + cor : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '<div style="height:10px"></div>') +
+    '<div class="cat-grid">' + (lista.length ? lista.map(function(p){
+      return '<div class="cat-prod"><div class="ft" style="' + (p.foto ? 'background-image:url(&quot;' + esc(p.foto) + '&quot;)' : '') + '">' + (p.foto ? '' : '🛍️') + '</div><div class="if"><h3>' + esc(p.nome) + '</h3>' + (p.descricao ? '<div class="ds">' + esc(p.descricao) + '</div>' : '') +
+        (p.preco == null ? '<div class="pr cons">Sob consulta</div>' : '<div class="pr" style="color:' + cor + '">' + moeda(p.preco) + '</div>') + '<button type="button" style="background:' + cor + '">Adicionar</button></div></div>';
+    }).join('') : '<div class="cat-vazio">' + (est.produtos.length ? 'Nenhum produto encontrado.' : 'Seus produtos aparecem aqui.') + '</div>') + '</div>';
+  var t = $('tela'), foco = document.activeElement && document.activeElement.id === 'prevBusca';
+  t.innerHTML = h;
+  t.querySelectorAll('.cat-chip').forEach(function(b){ b.onclick = function(){ filtroPrev = b.dataset.c; prevTela(); }; });
+  var bi = $('prevBusca'); bi.oninput = function(){ buscaPrev = this.value; prevTela(); };
+  if (foco) { bi.focus(); bi.setSelectionRange(bi.value.length, bi.value.length); }
+}
+$('verPrevia').onclick = function(){ var p = $('previa'); p.classList.toggle('aberta'); this.textContent = p.classList.contains('aberta') ? '✕ Fechar prévia' : '👁 Ver como está ficando'; if (p.classList.contains('aberta')) p.scrollIntoView({ behavior: 'smooth' }); };
+
+var tSalva = null;
+function mudou(){ montaLista(); prevTela(); clearTimeout(tSalva); tSalva = setTimeout(salvarRascunho, 400); if (passoAtual === 3) montaResumo(); }
+
+// ===== Passo 3: publicar =====
+function montaResumo(){
+  var n = est.produtos.length, semFoto = est.produtos.filter(function(p){ return !p.foto; }).length;
+  $('resumo').innerHTML = '<b>' + esc(est.loja.nome || '—') + '</b> · ' + n + ' produto' + (n === 1 ? '' : 's') + (semFoto ? ' (' + semFoto + ' sem foto)' : '') + '<br>Link: <b>' + esc(BASE_CATALOGO + est.loja.slug) + '</b>';
+}
+function ajustaContaUI(){
+  var logado = !!usuario;
+  $('btnEntrar').classList.toggle('hide', logado); $('btnSair').classList.toggle('hide', !logado);
+  $('quem').classList.toggle('hide', !logado); $('quem').textContent = logado ? usuario.email : '';
+  $('blocoConta').classList.toggle('hide', logado);
+  $('blocoPlanos').classList.toggle('hide', !!lojaId);
+  $('pubTit').textContent = lojaId ? 'Salvar alterações' : 'Publicar meu catálogo';
+  $('pubSub').textContent = lojaId ? 'Suas mudanças vão direto para o catálogo no ar.' : (logado ? 'Você já está conectado. É só publicar.' : 'Crie seu acesso para colocar o catálogo no ar e poder editar quando quiser.');
+  $('btnPublicar').textContent = lojaId ? '💾 Salvar alterações' : '🚀 Publicar catálogo';
+}
+
+function aviso(t){ var e = new Error(t); e.nosso = true; return e; }
+function erroAmigavel(e){
+  if (e && e.nosso) return esc(e.message);
+  var m = (e && (e.message || e.error_description || e.msg)) || String(e);
+  if (/already registered|already been registered|User already/i.test(m)) return 'Esse e-mail já tem cadastro. Clique em <b>"Já tenho catálogo – entrar"</b> no topo.';
+  if (/Invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail: abrimos uma mensagem na sua caixa de entrada. Depois volte aqui e clique em <b>Entrar</b> — seu catálogo continua salvo neste aparelho.';
+  if (/lojas_slug_key|duplicate key.*slug/i.test(m)) return 'Esse endereço de catálogo já está em uso. Volte ao passo 1 e escolha outro.';
+  if (/lojas_dono_key/i.test(m)) return 'Esta conta já tem um catálogo. Entre com ela para editar.';
+  if (/Password should be|at least 6/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/rate limit|too many/i.test(m)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
+  return 'Não foi possível concluir: ' + esc(m);
+}
+
+async function enviaImagem(dataUrl, nome){
+  if (!dataUrl || !/^data:/.test(dataUrl)) return dataUrl || null; // já é um link
+  var blob = await (await fetch(dataUrl)).blob();
+  var ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+  var caminho = usuario.id + '/' + nome + '-' + Date.now().toString(36) + '.' + ext;
+  var r = await db.storage.from('catalogos').upload(caminho, blob, { contentType: blob.type, upsert: true, cacheControl: '31536000' });
+  if (r.error) throw r.error;
+  return db.storage.from('catalogos').getPublicUrl(caminho).data.publicUrl;
+}
+
+$('btnPublicar').onclick = async function(){
+  if (!db) { alerta('Não foi possível carregar o sistema. Atualize a página e tente de novo.', 'vm'); return; }
+  if (!validaLoja(false)) { irPasso(1); validaLoja(true); return; }
+  if (!est.produtos.length && !confirm('Seu catálogo está sem produtos. Publicar assim mesmo?')) return;
+  var b = this; b.disabled = true; var txt = b.textContent;
+  function etapa(t){ b.textContent = t; }
+  try {
+    if (!usuario) {
+      var email = $('cEmail').value.trim(), senha = $('cSenha').value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) throw aviso('Coloque um e-mail válido.');
+      if (senha.length < 6) throw aviso('A senha precisa ter pelo menos 6 caracteres.');
+      if (!$('cAceite').checked) throw aviso('Marque que você entendeu como funciona o teste e o valor.');
+      etapa('Criando seu acesso…');
+      var cad = await db.auth.signUp({ email: email, password: senha, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (cad.error) throw cad.error;
+      if (!cad.data.session) {
+        var ent = await db.auth.signInWithPassword({ email: email, password: senha });
+        if (ent.error) throw ent.error;
+      }
+      usuario = (await db.auth.getUser()).data.user;
+      if (!usuario) throw new Error('Email not confirmed');
+    }
+    etapa('Enviando logo…');
+    est.loja.logo = await enviaImagem(est.loja.logo, 'logo') || '';
+    salvarRascunho();
+    var dadosLoja = { slug: est.loja.slug, nome: est.loja.nome.trim(), responsavel: est.loja.responsavel.trim() || null, whatsapp: soDig(est.loja.whatsapp), logo_url: est.loja.logo || null, cor: est.loja.cor.toUpperCase(), descricao: est.loja.descricao.trim() || null };
+    etapa('Salvando a loja…');
+    var r = lojaId ? await db.from('lojas').update(dadosLoja).eq('id', lojaId).select('id, teste_ate, pago_ate').single()
+                   : await db.from('lojas').insert(dadosLoja).select('id, teste_ate, pago_ate').single();
+    if (r.error) throw r.error;
+    lojaId = r.data.id;
+    for (var i = 0; i < est.produtos.length; i++) {
+      if (/^data:/.test(est.produtos[i].foto || '')) { etapa('Enviando fotos ' + (i+1) + '/' + est.produtos.length + '…'); est.produtos[i].foto = await enviaImagem(est.produtos[i].foto, 'p' + i); salvarRascunho(); }
+    }
+    etapa('Salvando produtos…');
+    var del = await db.from('produtos').delete().eq('loja_id', lojaId);
+    if (del.error) throw del.error;
+    if (est.produtos.length) {
+      var linhas = est.produtos.map(function(p, i){ return { loja_id: lojaId, nome: p.nome, preco: p.preco, categoria: p.categoria || null, descricao: p.descricao || null, foto_url: p.foto || null, ordem: i }; });
+      var ins = await db.from('produtos').insert(linhas);
+      if (ins.error) throw ins.error;
+    }
+    salvarRascunho();
+    mostraPronto(r.data);
+  } catch (e) {
+    alerta(erroAmigavel(e), 'vm');
+  } finally { b.disabled = false; b.textContent = txt; ajustaContaUI(); }
+};
+
+function prazoTexto(d){
+  var agora = new Date(), pago = d.pago_ate && new Date(d.pago_ate), teste = d.teste_ate && new Date(d.teste_ate);
+  function f(x){ return x.toLocaleDateString('pt-BR') + ' às ' + x.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+  if (pago && pago > agora) return 'Plano ativo até ' + f(pago) + '.';
+  if (teste && teste > agora) return 'Teste grátis no ar até ' + f(teste) + '.';
+  return 'O período de teste terminou: o catálogo está fora do ar. Fale com a Start para ativar.';
+}
+function mostraPronto(d){
+  var link = BASE_CATALOGO + est.loja.slug;
+  $('pubForm').classList.add('hide'); $('pubOk').classList.remove('hide');
+  $('okPrazo').textContent = prazoTexto(d);
+  $('okLink').value = link; $('okAbrir').href = link;
+  $('okZap').href = 'https://wa.me/?text=' + encodeURIComponent('Confira nosso catálogo e faça seu pedido pelo WhatsApp: ' + link);
+  $('okAtivar').href = 'https://wa.me/' + ZAP_START + '?text=' + encodeURIComponent('Olá! Quero ativar meu catálogo "' + est.loja.nome + '" (' + link + ').');
+  ajustaContaUI();
+}
+$('okCopiar').onclick = function(){ var i = $('okLink'); i.select(); try { navigator.clipboard.writeText(i.value); } catch(e) { document.execCommand('copy'); } this.textContent = 'Copiado ✓'; var b = this; setTimeout(function(){ b.textContent = 'Copiar link'; }, 1800); };
+$('okEditar').onclick = function(){ $('pubOk').classList.add('hide'); $('pubForm').classList.remove('hide'); $('msg').className = 'aviso hide'; irPasso(2); };
+
+// ===== Conta: entrar / sair / carregar =====
+async function carregaDoBanco(){
+  if (!db || !usuario) return;
+  var r = await db.from('lojas').select('id, slug, nome, responsavel, whatsapp, logo_url, cor, descricao, teste_ate, pago_ate').eq('dono', usuario.id).maybeSingle();
+  if (r.error || !r.data) { lojaId = null; ajustaContaUI(); return; }
+  var l = r.data; lojaId = l.id;
+  var pr = await db.from('produtos').select('nome, preco, categoria, descricao, foto_url, ordem').eq('loja_id', l.id).order('ordem');
+  est.loja = { nome: l.nome || '', responsavel: l.responsavel || '', whatsapp: l.whatsapp || '', slug: l.slug, descricao: l.descricao || '', cor: l.cor || '#1D4ED8', logo: l.logo_url || '' };
+  est.slugManual = true;
+  est.produtos = (pr.data || []).map(function(p, i){ return { uid: 'b' + i, nome: p.nome, preco: p.preco == null ? null : Number(p.preco), categoria: p.categoria || '', descricao: p.descricao || '', foto: p.foto_url || '' }; });
+  preencheLoja(); mudou(); salvarRascunho();
+  var aviso = document.createElement('div'); aviso.className = 'aviso ve'; aviso.innerHTML = prazoTexto(l) + ' Link: <a target="_blank" rel="noopener" href="' + esc(BASE_CATALOGO + l.slug) + '"><b>' + esc(BASE_CATALOGO + l.slug) + '</b></a>';
+  var velho = document.getElementById('avisoConta'); if (velho) velho.remove(); aviso.id = 'avisoConta';
+  document.querySelector('.intro').appendChild(aviso);
+  ajustaContaUI();
+}
+$('btnEntrar').onclick = function(){ $('modalEntrar').classList.remove('hide'); $('eMsg').className = 'aviso hide'; $('eEmail').value = $('cEmail').value; $('eEmail').focus(); };
+$('eFechar').onclick = function(){ $('modalEntrar').classList.add('hide'); };
+$('eOk').onclick = async function(){
+  if (!db) return;
+  var b = this; b.disabled = true;
+  var r = await db.auth.signInWithPassword({ email: $('eEmail').value.trim(), password: $('eSenha').value });
+  b.disabled = false;
+  if (r.error) { var m = $('eMsg'); m.className = 'aviso vm'; m.innerHTML = erroAmigavel(r.error); return; }
+  usuario = r.data.user; $('modalEntrar').classList.add('hide');
+  await carregaDoBanco();
+  if (!lojaId) { ajustaContaUI(); irPasso(est.loja.nome ? 3 : 1); }
+};
+$('eEsqueci').onclick = async function(){
+  var email = $('eEmail').value.trim(), m = $('eMsg');
+  if (!/^\S+@\S+\.\S+$/.test(email)) { m.className = 'aviso vm'; m.textContent = 'Digite seu e-mail acima primeiro.'; return; }
+  var r = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  m.className = 'aviso ' + (r.error ? 'vm' : 've'); m.innerHTML = r.error ? erroAmigavel(r.error) : 'Enviamos um link para criar uma nova senha no seu e-mail.';
+};
+$('btnSair').onclick = async function(){
+  if (db) await db.auth.signOut();
+  usuario = null; lojaId = null;
+  try { localStorage.removeItem(CHAVE_RASCUNHO); } catch(e) {}
+  location.reload();
+};
+
+// ===== Início =====
+lerRascunho(); preencheLoja(); mudou(); ajustaContaUI();
+if (db) {
+  db.auth.onAuthStateChange(function(ev, sess){
+    if (ev === 'PASSWORD_RECOVERY') {
+      var nova = prompt('Digite sua nova senha (mínimo 6 caracteres):');
+      if (nova && nova.length >= 6) db.auth.updateUser({ password: nova }).then(function(r){ alert(r.error ? 'Não foi possível trocar a senha.' : 'Senha alterada!'); });
+    }
+  });
+  db.auth.getSession().then(function(r){
+    var s = r.data && r.data.session;
+    if (s) { usuario = s.user; carregaDoBanco(); }
+  });
+}
+})();
+</script>
+</body>
+</html>

@@ -36,6 +36,12 @@
         .seg-tab:hover { border-color: #1D4ED8; color: #1D4ED8; }
         .seg-tab[aria-selected="true"] { background: #1D4ED8; border-color: #1D4ED8; color: #fff; }
         .seg-num { flex: none; width: 24px; height: 24px; border-radius: 6px; background: #1D4ED8; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        /* Botão "Monte seu catálogo" (autoatendimento) */
+        .btn-monte { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; font-weight: 700; background: #10B981; color: #fff; padding: 10px 16px; box-shadow: 0 10px 24px -10px rgba(16,185,129,.7); transition: transform .15s, background .15s; }
+        .btn-monte:hover { transform: translateY(-2px); background: #059669; }
+        .btn-monte.lg { padding: 16px 24px; font-size: 16px; }
+        .btn-monte small { font-weight: 600; opacity: .9; font-size: 11px; background: rgba(255,255,255,.2); padding: 2px 6px; border-radius: 6px; }
+        @media (max-width: 1279px) { .so-desk { display: none !important; } }
         .seg-chip { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: #EFF6FF; color: #1E3A8A; }
     </style>
 </head>
@@ -55,6 +61,7 @@
                 <a href="#sobre" class="hover:text-blue-700 transition">Quem Somos</a>
             </nav>
             <div class="flex items-center gap-3">
+                <a href="monte/" class="btn-monte text-sm so-desk">🛍️ Monte seu catálogo</a>
                 <a href="#contato" class="btn-start sm text-sm"><span class="play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="label">Agendar Diagnóstico</span></a>
                 <button id="menuBtn" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-700" aria-label="Abrir menu">☰</button>
             </div>
@@ -66,6 +73,7 @@
             <a href="#segmentos" class="block py-2">Segmentos</a>
             <a href="#como-funciona" class="block py-2">Como Funciona</a>
             <a href="#sobre" class="block py-2">Quem Somos</a>
+            <a href="monte/" class="btn-monte text-sm mt-4" style="width:100%">🛍️ Monte seu catálogo <small>grátis 24h</small></a>
         </nav>
     </header>
 
@@ -83,6 +91,7 @@
                 </p>
                 <div class="flex flex-col sm:flex-row gap-4">
                     <a href="#contato" class="btn-start light text-base"><span class="play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="label">Falar com um Consultor</span></a>
+                    <a href="monte/" class="btn-monte lg">🛍️ Monte seu catálogo <small>grátis 24h</small></a>
                     <a href="#solucoes" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 text-center font-semibold text-base px-8 py-4 rounded-xl transition">
                         Conhecer os Sistemas
                     </a>
@@ -341,6 +350,7 @@
                     <div class="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col">
                         <h4 class="font-bold text-slate-900 mb-4">O que entregamos</h4>
                         <div class="flex flex-wrap gap-2 mb-6"><span class="seg-chip">Catálogo web</span><span class="seg-chip">Painel de atualização</span><span class="seg-chip">Triagem de clientes</span><span class="seg-chip">Botão de pedido no WhatsApp</span></div>
+                        <a href="monte/" class="btn-monte text-sm mb-3">🛍️ Montar meu catálogo agora <small>grátis 24h</small></a>
                         <a href="#contato" class="btn-start sm text-sm mt-auto" data-escolher="Catálogos Digitais"><span class="play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="label flex-1">Quero para meu negócio</span></a>
                     </div>
                 </div>
