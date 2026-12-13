@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>CRM | Start Consultoria</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231D4ED8%27/%3E%3Cpath%20d%3D%27M24%2018%20L46%2032%20L24%2046%20Z%27%20fill%3D%27white%27%20stroke%3D%27white%27%20stroke-width%3D%275%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --azul: #1D4ED8; --azul-claro: #EFF6FF; --grafite: #0F172A; --cinza: #475569;
+    --linha: #E2E8F0; --fundo: #F1F5F9; --verde: #15803D; --verde-claro: #DCFCE7;
+    --vermelho: #B91C1C; --vermelho-claro: #FEE2E2; --amarelo: #A16207; --amarelo-claro: #FEF9C3;
+    --zap: #128C4A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--fundo); color: var(--grafite); font-size: 15px; }
+  h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; margin: 0; }
+  button, input, select, textarea { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* Botões */
+  .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .btn-azul { background: var(--azul); color: #fff; }
+  .btn-azul:hover { background: #1E40AF; }
+  .btn-grafite { background: var(--grafite); color: #fff; }
+  .btn-claro { background: #fff; color: var(--grafite); border: 1px solid var(--linha); }
+  .btn-claro:hover { border-color: var(--azul); color: var(--azul); }
+  .btn-zap { background: var(--zap); color: #fff; }
+  .btn-zap:hover { background: #0E7A3F; }
+  .btn-sm { padding: 6px 10px; min-height: 34px; font-size: 13px; border-radius: 8px; }
+
+  /* Botão no formato da logo */
+  .start-btn { display: inline-flex; border-radius: 10px; overflow: hidden; font-weight: 700; }
+  .start-btn .p { background: var(--azul); padding: 0 12px; display: flex; align-items: center; }
+  .start-btn .l { background: var(--grafite); color: #fff; padding: 8px 14px; display: flex; flex-direction: column; line-height: 1.1; }
+  .start-btn .l small { font-size: 9px; letter-spacing: .25em; color: #94A3B8; font-weight: 600; }
+
+  /* Login */
+  #telaLogin { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--grafite); }
+  .login-box { background: #fff; border-radius: 18px; padding: 32px; width: 100%; max-width: 380px; }
+  .login-box h2 { margin: 18px 0 4px; }
+  .login-box p { color: var(--cinza); margin: 0 0 20px; font-size: 14px; }
+
+  /* Campos */
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); outline-offset: 0; border-color: var(--azul); }
+  .erro { color: var(--vermelho); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* Topo */
+  header { background: #fff; border-bottom: 1px solid var(--linha); position: sticky; top: 0; z-index: 20; }
+  .topo { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  nav.abas { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto; }
+  nav.abas button { background: none; border: 0; padding: 12px 14px; font-weight: 600; color: var(--cinza); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+  nav.abas button[aria-selected="true"] { color: var(--azul); border-bottom-color: var(--azul); }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+  .barra-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  /* Painel */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 16px; }
+  .kpi .rot { font-size: 12px; font-weight: 600; color: var(--cinza); text-transform: uppercase; letter-spacing: .06em; }
+  .kpi .val { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; margin-top: 6px; }
+  .meta { background: var(--grafite); color: #fff; border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+  .meta .trilho { height: 14px; background: #334155; border-radius: 99px; overflow: hidden; margin: 12px 0 8px; }
+  .meta .barra { height: 100%; background: var(--azul); border-radius: 99px; transition: width .4s; }
+  .meta small { color: #CBD5E1; }
+  .bloco { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .bloco h3 { font-size: 17px; margin-bottom: 10px; }
+
+  /* Funil */
+  .funil { display: grid; grid-template-columns: repeat(5, minmax(240px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .coluna { background: #E2E8F0; border-radius: 14px; padding: 10px; min-height: 200px; }
+  .coluna h3 { font-size: 14px; display: flex; justify-content: space-between; padding: 4px 6px 10px; }
+  .coluna h3 span { background: #fff; border-radius: 99px; padding: 0 8px; font-family: Inter, sans-serif; font-size: 12px; line-height: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--linha); }
+  .card .nome { font-weight: 700; }
+  .card .emp { color: var(--cinza); font-size: 13px; }
+  .card .desafio { font-size: 13px; margin: 8px 0; color: #334155; white-space: pre-wrap; word-break: break-word; }
+  .card .meta-linha { font-size: 12px; color: var(--cinza); display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .card .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .card select { padding: 6px; font-size: 13px; margin-top: 8px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--azul-claro); color: #1E3A8A; }
+  .tag.verde { background: var(--verde-claro); color: var(--verde); }
+  .tag.vermelho { background: var(--vermelho-claro); color: var(--vermelho); }
+  .tag.amarelo { background: var(--amarelo-claro); color: var(--amarelo); }
+
+  /* Listas / tabelas */
+  .lista { display: grid; gap: 10px; }
+  .linha-item { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .linha-item .info { min-width: 200px; flex: 1; }
+  .linha-item .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vazio { color: var(--cinza); text-align: center; padding: 30px 10px; background: #fff; border-radius: 12px; border: 1px dashed #CBD5E1; }
+  .busca { max-width: 320px; }
+
+  /* Modal */
+  .fundo-modal { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: flex; align-items: flex-start; justify-content: center; padding: 30px 12px; overflow-y: auto; z-index: 50; }
+  .modal { background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 480px; }
+  .modal .rodape { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+  .aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--grafite); color: #fff; padding: 12px 18px; border-radius: 10px; z-index: 60; font-weight: 600; max-width: 90vw; }
+  @media (max-width: 640px) { .kpi .val { font-size: 22px; } }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="telaLogin" class="hidden">
+  <form class="login-box" id="formLogin">
+    <div class="start-btn">
+      <span class="p"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span>
+      <span class="l">Start<small>CONSULTORIA</small></span>
+    </div>
+    <h2>CRM da Start</h2>
+    <p>Entre com o seu e-mail e senha do Supabase.</p>
+    <label for="loginEmail">E-mail</label>
+    <input id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginSenha">Senha</label>
+    <input id="loginSenha" type="password" autocomplete="current-password" required>
+    <button class="btn btn-azul" type="submit" style="width:100%;justify-content:center;margin-top:18px">Entrar</button>
+    <div class="erro" id="loginErro"></div>
+  </form>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="telaApp" class="hidden">
+  <header>
+    <div class="topo">
+      <div class="start-btn">
+        <span class="p"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span>
+        <span class="l">Start CRM<small>CONSULTORIA</small></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-claro btn-sm" id="btnAtualizar" type="button">Atualizar</button>
+        <button class="btn btn-claro btn-sm" id="btnSair" type="button">Sair</button>
+      </div>
+    </div>
+    <nav class="abas" role="tablist" aria-label="Seções do CRM">
+      <button role="tab" aria-selected="true" data-aba="painel">Painel</button>
+      <button role="tab" aria-selected="false" data-aba="funil">Funil de leads</button>
+      <button role="tab" aria-selected="false" data-aba="clientes">Clientes</button>
+      <button role="tab" aria-selected="false" data-aba="cobrancas">Cobranças</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- PAINEL -->
+    <div id="aba-painel">
+      <div class="meta">
+        <h2 style="font-size:18px">Meta: R$ 4.000 por mês em mensalidades</h2>
+        <div class="trilho"><div class="barra" id="metaBarra" style="width:0%"></div></div>
+        <small id="metaTexto">Carregando…</small>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="rot">Mensalidades (MRR)</div><div class="val" id="kpiMrr">–</div></div>
+        <div class="kpi"><div class="rot">Contratos ativos</div><div class="val" id="kpiContratos">–</div></div>
+        <div class="kpi"><div class="rot">Leads novos</div><div class="val" id="kpiLeads">–</div></div>
+        <div class="kpi"><div class="rot">Recebido no mês</div><div class="val" id="kpiRecebido">–</div></div>
+        <div class="kpi"><div class="rot">A receber no mês</div><div class="val" id="kpiReceber">–</div></div>
+      </div>
+      <div class="bloco">
+        <h3>Contatos para hoje</h3>
+        <div class="lista" id="listaHoje"></div>
+      </div>
+    </div>
+
+    <!-- FUNIL -->
+    <div id="aba-funil" class="hidden">
+      <div class="barra-acoes">
+        <input class="busca" id="buscaLead" type="search" placeholder="Buscar lead por nome ou empresa" aria-label="Buscar lead">
+        <button class="btn btn-azul" id="btnNovoLead" type="button">+ Novo lead</button>
+      </div>
+      <div class="funil" id="funil"></div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div id="aba-clientes" class="hidden">
+      <div class="barra-acoes">
+        <input class="busca" id="buscaCliente" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+        <button class="btn btn-azul" id="btnNovoCliente" type="button">+ Novo cliente</button>
+      </div>
+      <div class="lista" id="listaClientes"></div>
+    </div>
+
+    <!-- COBRANÇAS -->
+    <div id="aba-cobrancas" class="hidden">
+      <div class="barra-acoes">
+        <div style="display:flex;gap:8px;align-items:center">
+          <label for="mesCobranca" style="margin:0">Mês</label>
+          <input id="mesCobranca" type="month" style="width:auto">
+        </div>
+        <button class="btn btn-azul" id="btnGerarMes" type="button">Gerar mensalidades do mês</button>
+      </div>
+      <div class="lista" id="listaCobrancas"></div>
+    </div>
+  </main>
+</section>
+
+<div id="modalRaiz"></div>
+<div id="aviso" class="aviso hidden" role="status"></div>
+
+<script>
+// ===================== CONFIGURAÇÃO =====================
+const SUPABASE_URL = 'https://xnxnydpwxgufbdtpocdq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_eFHQUrxagFbhMU_sARDblQ_Ff0xG6vq';
+// Coloque aqui sua chave Pix para aparecer na mensagem de cobrança (opcional)
+const PIX_CHAVE = 'f6e2e216-ad4d-4339-afd2-224050f0f384';
+const META_MENSAL = 4000;
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ETAPAS = ['novo', 'em contato', 'proposta enviada', 'fechado', 'perdido'];
+const ETAPA_NOME = { 'novo': 'Novos', 'em contato': 'Em contato', 'proposta enviada': 'Proposta enviada', 'fechado': 'Fechados', 'perdido': 'Perdidos' };
+const SEGMENTOS = ['Comércio de Produtos', 'Alimentação', 'Serviços', 'Catálogos Digitais', 'Geolocalização', 'Saúde', 'Beleza', 'Outro'];
+const ORIGENS = ['site', 'instagram', 'whatsapp', 'indicação', 'visita', 'outro'];
+const PACOTES = ['Site', 'Catálogo digital', 'Catálogo + Gestão', 'Sistema sob medida', 'Outro'];
+
+let dados = { leads: [], clientes: [], contratos: [], pagamentos: [] };
+
+// ===================== UTILITÁRIOS =====================
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const dataBR = (iso) => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+const mesAtual = () => hojeISO().slice(0, 7);
+const nomeMes = (ym) => { const [a, m] = ym.split('-'); return new Date(+a, +m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); };
+
+function aviso(msg) {
+  const el = $('aviso'); el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(aviso._t); aviso._t = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+function falhou(error, acao) {
+  console.error(error);
+  aviso(`Não foi possível ${acao}. ${error?.message || ''}`);
+}
+
+// Telefone: deixa só números e coloca o 55 do Brasil
+function foneZap(tel) {
+  let d = String(tel || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  return d;
+}
+function abrirZap(tel, msg) {
+  const n = foneZap(tel);
+  const url = n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
+}
+const primeiroNome = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+
+// Mensagens prontas
+const MSG = {
+  primeiro: (l) => `Olá, ${primeiroNome(l.nome)}! Aqui é o Josemir, da Start Consultoria. Recebi seu contato sobre a ${l.empresa}${l.desafio ? ` e vi que o desafio hoje é: "${l.desafio}"` : ''}. Podemos conversar uns minutinhos para eu entender melhor e te mostrar como podemos ajudar?`,
+  followup: (l) => `Oi, ${primeiroNome(l.nome)}, tudo bem? Passando para saber se você conseguiu pensar sobre a nossa conversa da ${l.empresa}. Posso te ajudar com alguma dúvida?`,
+  proposta: (l) => `Olá, ${primeiroNome(l.nome)}! Preparei a proposta da Start Consultoria para a ${l.empresa}. Posso te enviar por aqui e explicar rapidinho cada ponto?`,
+  cobranca: (c, p) => `Olá, ${primeiroNome(c.nome)}! Lembrete da mensalidade da Start Consultoria referente a ${nomeMes(p.referencia.slice(0, 7))}: ${brl(p.valor)}${p.vencimento ? `, com vencimento em ${dataBR(p.vencimento)}` : ''}.${PIX_CHAVE ? ` Chave Pix: ${PIX_CHAVE}.` : ''} Qualquer dúvida, estou à disposição. Obrigado!`,
+  cliente: (c) => `Olá, ${primeiroNome(c.nome)}! Aqui é o Josemir, da Start Consultoria. Tudo certo por aí com a ${c.empresa}?`
+};
+
+// ===================== FORMULÁRIO (MODAL) =====================
+function abrirFormulario(titulo, campos, valores, aoSalvar) {
+  const html = campos.map(c => {
+    const v = valores?.[c.nome] ?? c.padrao ?? '';
+    const id = 'f_' + c.nome;
+    const req = c.obrigatorio ? 'required' : '';
+    let input;
+    if (c.tipo === 'select') {
+      input = `<select id="${id}" name="${c.nome}" ${req}>${c.opcoes.map(o => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    } else if (c.tipo === 'textarea') {
+      input = `<textarea id="${id}" name="${c.nome}" rows="3" ${req}>${esc(v)}</textarea>`;
+    } else {
+      const extra = c.tipo === 'number' ? 'step="0.01" min="0"' : '';
+      input = `<input id="${id}" name="${c.nome}" type="${c.tipo || 'text'}" value="${esc(v)}" ${extra} ${req} ${c.placeholder ? `placeholder="${esc(c.placeholder)}"` : ''}>`;
+    }
+    return `<label for="${id}">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}</label>${input}`;
+  }).join('');
+
+  $('modalRaiz').innerHTML = `
+    <div class="fundo-modal" id="fundoModal">
+      <form class="modal" id="formModal" role="dialog" aria-modal="true" aria-labelledby="tituloModal">
+        <h2 id="tituloModal" style="font-size:20px">${esc(titulo)}</h2>
+        ${html}
+        <div class="erro" id="erroModal"></div>
+        <div class="rodape">
+          <button type="button" class="btn btn-claro" id="btnCancelarModal">Cancelar</button>
+          <button type="submit" class="btn btn-azul">Salvar</button>
+        </div>
+      </form>
+    </div>`;
+  const fechar = () => { $('modalRaiz').innerHTML = ''; };
+  $('btnCancelarModal').onclick = fechar;
+  $('fundoModal').addEventListener('click', e => { if (e.target.id === 'fundoModal') fechar(); });
+  const primeiro = $('formModal').querySelector('input, select, textarea'); if (primeiro) primeiro.focus();
+  $('formModal').onsubmit = async (e) => {
+    e.preventDefault();
+    const obj = {};
+    campos.forEach(c => {
+      let v = $('f_' + c.nome).value.trim();
+      if (c.tipo === 'number') v = v === '' ? null : Number(v);
+      else if (v === '') v = null;
+      obj[c.nome] = v;
+    });
+    const btn = e.submitter; if (btn) btn.disabled = true;
+    try { await aoSalvar(obj); fechar(); }
+    catch (err) { $('erroModal').textContent = 'Erro ao salvar: ' + (err?.message || err); if (btn) btn.disabled = false; }
+  };
+}
+
+// ===================== CARREGAR DADOS =====================
+async function carregarTudo() {
+  const [l, c, k, p] = await Promise.all([
+    db.from('leads').select('*').order('criado_em', { ascending: false }),
+    db.from('clientes').select('*').order('nome'),
+    db.from('contratos').select('*').order('criado_em', { ascending: false }),
+    db.from('pagamentos').select('*').order('vencimento')
+  ]);
+  for (const r of [l, c, k, p]) if (r.error) { falhou(r.error, 'carregar os dados'); return; }
+  dados = { leads: l.data, clientes: c.data, contratos: k.data, pagamentos: p.data };
+  renderTudo();
+}
+function renderTudo() { renderPainel(); renderFunil(); renderClientes(); renderCobrancas(); }
+
+const clientePorId = (id) => dados.clientes.find(c => c.id === id);
+const contratoPorId = (id) => dados.contratos.find(c => c.id === id);
+const contratosAtivos = () => dados.contratos.filter(c => c.status === 'ativo');
+
+// ===================== PAINEL =====================
+function renderPainel() {
+  const mrr = contratosAtivos().reduce((s, c) => s + Number(c.mensalidade || 0), 0);
+  const pct = Math.min(100, (mrr / META_MENSAL) * 100);
+  $('metaBarra').style.width = pct.toFixed(1) + '%';
+  $('metaTexto').textContent = mrr >= META_MENSAL
+    ? `Meta batida! ${brl(mrr)} por mês em mensalidades.`
+    : `${brl(mrr)} de ${brl(META_MENSAL)} (${pct.toFixed(0)}%). Faltam ${brl(META_MENSAL - mrr)} por mês.`;
+  $('kpiMrr').textContent = brl(mrr);
+  $('kpiContratos').textContent = contratosAtivos().length;
+  $('kpiLeads').textContent = dados.leads.filter(l => l.status === 'novo').length;
+
+  const ref = mesAtual() + '-01';
+  const doMes = dados.pagamentos.filter(p => p.referencia === ref && p.status !== 'cancelado');
+  $('kpiRecebido').textContent = brl(doMes.filter(p => p.status === 'pago').reduce((s, p) => s + Number(p.valor), 0));
+  $('kpiReceber').textContent = brl(doMes.filter(p => p.status !== 'pago').reduce((s, p) => s + Number(p.valor), 0));
+
+  const hoje = hojeISO();
+  const paraHoje = dados.leads.filter(l =>
+    !['fechado', 'perdido'].includes(l.status) &&
+    (l.status === 'novo' || (l.proximo_contato && l.proximo_contato <= hoje)));
+  $('listaHoje').innerHTML = paraHoje.length
+    ? paraHoje.map(l => `
+      <div class="linha-item">
+        <div class="info">
+          <strong>${esc(l.nome)}</strong> · ${esc(l.empresa)}
+          <div style="font-size:13px;color:var(--cinza)">
+            ${l.status === 'novo' ? '<span class="tag">Lead novo</span>' : `<span class="tag amarelo">Retornar ${dataBR(l.proximo_contato)}</span>`}
+            ${l.segmento ? ' · ' + esc(l.segmento) : ''}
+          </div>
+        </div>
+        <div class="acoes">
+          <button class="btn btn-zap btn-sm" data-zap-lead="${l.id}" data-msg="${l.status === 'novo' ? 'primeiro' : 'followup'}">WhatsApp</button>
+          <button class="btn btn-claro btn-sm" data-editar-lead="${l.id}">Abrir</button>
+        </div>
+      </div>`).join('')
+    : '<div class="vazio">Nenhum contato pendente para hoje.</div>';
+}
+
+// ===================== FUNIL DE LEADS =====================
+function renderFunil() {
+  const termo = ($('buscaLead').value || '').toLowerCase();
+  const filtrados = dados.leads.filter(l => !termo || `${l.nome} ${l.empresa}`.toLowerCase().includes(termo));
+  const hoje = hojeISO();
+  $('funil').innerHTML = ETAPAS.map(etapa => {
+    const itens = filtrados.filter(l => l.status === etapa);
+    return `
+      <div class="coluna">
+        <h3>${ETAPA_NOME[etapa]} <span>${itens.length}</span></h3>
+        ${itens.map(l => `
+          <div class="card">
+            <div class="nome">${esc(l.nome)}</div>
+            <div class="emp">${esc(l.empresa)}</div>
+            <div class="meta-linha">
+              ${l.segmento ? `<span class="tag">${esc(l.segmento)}</span>` : ''}
+              <span class="tag verde">${esc(l.origem)}</span>
+              ${l.proximo_contato ? `<span class="tag ${l.proximo_contato <= hoje ? 'amarelo' : ''}">Retorno ${dataBR(l.proximo_contato)}</span>` : ''}
+            </div>
+            ${l.desafio ? `<div class="desafio">${esc(l.desafio)}</div>` : ''}
+            <div class="meta-linha">Entrou em ${dataBR(l.criado_em)}${l.whatsapp ? ' · ' + esc(l.whatsapp) : ' · <em>sem WhatsApp</em>'}</div>
+            <select data-status-lead="${l.id}" aria-label="Mudar etapa de ${esc(l.nome)}">
+              ${ETAPAS.map(e => `<option value="${e}" ${e === l.status ? 'selected' : ''}>${ETAPA_NOME[e]}</option>`).join('')}
+            </select>
+            <div class="acoes">
+              <button class="btn btn-zap btn-sm" data-zap-lead="${l.id}" data-msg="primeiro">1º contato</button>
+              <button class="btn btn-zap btn-sm" data-zap-lead="${l.id}" data-msg="followup">Follow-up</button>
+              <button class="btn btn-zap btn-sm" data-zap-lead="${l.id}" data-msg="proposta">Proposta</button>
+              <button class="btn btn-claro btn-sm" data-editar-lead="${l.id}">Editar</button>
+              ${l.status !== 'fechado' ? `<button class="btn btn-grafite btn-sm" data-converter-lead="${l.id}">Virou cliente</button>` : ''}
+            </div>
+          </div>`).join('') || '<div style="font-size:13px;color:var(--cinza);padding:6px">Nenhum lead aqui.</div>'}
+      </div>`;
+  }).join('');
+}
+
+const CAMPOS_LEAD = [
+  { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
+  { nome: 'empresa', rotulo: 'Empresa', obrigatorio: true },
+  { nome: 'whatsapp', rotulo: 'WhatsApp (com DDD)', placeholder: '83 99999-9999' },
+  { nome: 'segmento', rotulo: 'Segmento', tipo: 'select', opcoes: SEGMENTOS },
+  { nome: 'origem', rotulo: 'Origem', tipo: 'select', opcoes: ORIGENS, padrao: 'instagram' },
+  { nome: 'status', rotulo: 'Etapa', tipo: 'select', opcoes: ETAPAS, padrao: 'novo' },
+  { nome: 'proximo_contato', rotulo: 'Próximo contato', tipo: 'date' },
+  { nome: 'desafio', rotulo: 'Principal desafio', tipo: 'textarea' },
+  { nome: 'observacoes', rotulo: 'Observações', tipo: 'textarea' }
+];
+
+function novoLead() {
+  abrirFormulario('Novo lead', CAMPOS_LEAD, {}, async (v) => {
+    const { error } = await db.from('leads').insert(v); if (error) throw error;
+    aviso('Lead cadastrado.'); await carregarTudo();
+  });
+}
+function editarLead(id) {
+  const l = dados.leads.find(x => x.id === id); if (!l) return;
+  abrirFormulario('Editar lead', CAMPOS_LEAD, l, async (v) => {
+    const { error } = await db.from('leads').update(v).eq('id', id); if (error) throw error;
+    aviso('Lead atualizado.'); await carregarTudo();
+  });
+}
+async function mudarEtapa(id, status) {
+  const { error } = await db.from('leads').update({ status }).eq('id', id);
+  if (error) return falhou(error, 'mudar a etapa');
+  const l = dados.leads.find(x => x.id === id); if (l) l.status = status;
+  renderTudo(); aviso(`Movido para "${ETAPA_NOME[status]}".`);
+}
+function converterLead(id) {
+  const l = dados.leads.find(x => x.id === id); if (!l) return;
+  abrirFormulario('Virou cliente: criar cadastro', CAMPOS_CLIENTE, {
+    nome: l.nome, empresa: l.empresa, segmento: l.segmento, whatsapp: l.whatsapp
+  }, async (v) => {
+    const { data, error } = await db.from('clientes').insert({ ...v, lead_id: l.id }).select().single();
+    if (error) throw error;
+    const r = await db.from('leads').update({ status: 'fechado' }).eq('id', l.id); if (r.error) throw r.error;
+    await carregarTudo();
+    aviso('Cliente criado. Agora cadastre o contrato.');
+    setTimeout(() => novoContrato(data.id), 150);
+  });
+}
+
+// ===================== CLIENTES E CONTRATOS =====================
+const CAMPOS_CLIENTE = [
+  { nome: 'nome', rotulo: 'Nome do responsável', obrigatorio: true },
+  { nome: 'empresa', rotulo: 'Empresa', obrigatorio: true },
+  { nome: 'whatsapp', rotulo: 'WhatsApp (com DDD)', placeholder: '83 99999-9999' },
+  { nome: 'segmento', rotulo: 'Segmento', tipo: 'select', opcoes: SEGMENTOS },
+  { nome: 'email', rotulo: 'E-mail', tipo: 'email' },
+  { nome: 'instagram', rotulo: 'Instagram', placeholder: '@perfil' },
+  { nome: 'site_url', rotulo: 'Site / catálogo (link)', tipo: 'url', placeholder: 'https://' },
+  { nome: 'observacoes', rotulo: 'Observações', tipo: 'textarea' }
+];
+const CAMPOS_CONTRATO = [
+  { nome: 'pacote', rotulo: 'Pacote', tipo: 'select', opcoes: PACOTES, obrigatorio: true },
+  { nome: 'valor_implantacao', rotulo: 'Valor da implantação (R$)', tipo: 'number', padrao: 0 },
+  { nome: 'mensalidade', rotulo: 'Mensalidade (R$)', tipo: 'number', padrao: 99 },
+  { nome: 'dia_vencimento', rotulo: 'Dia do vencimento (1 a 31)', tipo: 'number', padrao: 10 },
+  { nome: 'inicio', rotulo: 'Início', tipo: 'date', padrao: hojeISO() },
+  { nome: 'status', rotulo: 'Situação', tipo: 'select', opcoes: ['ativo', 'pausado', 'cancelado'], padrao: 'ativo' }
+];
+
+function renderClientes() {
+  const termo = ($('buscaCliente').value || '').toLowerCase();
+  const lista = dados.clientes.filter(c => !termo || `${c.nome} ${c.empresa}`.toLowerCase().includes(termo));
+  $('listaClientes').innerHTML = lista.length ? lista.map(c => {
+    const cts = dados.contratos.filter(k => k.cliente_id === c.id);
+    return `
+      <div class="linha-item" style="align-items:flex-start">
+        <div class="info">
+          <strong>${esc(c.empresa)}</strong> · ${esc(c.nome)}
+          <div style="font-size:13px;color:var(--cinza);margin-top:2px">
+            ${c.segmento ? esc(c.segmento) + ' · ' : ''}${c.whatsapp ? esc(c.whatsapp) : '<em>sem WhatsApp</em>'}
+            ${c.site_url ? ` · <a href="${esc(c.site_url)}" target="_blank" rel="noopener">ver site</a>` : ''}
+          </div>
+          <div style="margin-top:8px;display:grid;gap:6px">
+            ${cts.length ? cts.map(k => `
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px">
+                <span class="tag ${k.status === 'ativo' ? 'verde' : k.status === 'cancelado' ? 'vermelho' : 'amarelo'}">${esc(k.status)}</span>
+                <strong>${esc(k.pacote)}</strong> · ${brl(k.mensalidade)}/mês${k.dia_vencimento ? ` · vence dia ${k.dia_vencimento}` : ''}
+                ${Number(k.valor_implantacao) ? ` · implantação ${brl(k.valor_implantacao)}` : ''}
+                <button class="btn btn-claro btn-sm" data-editar-contrato="${k.id}">Editar contrato</button>
+              </div>`).join('') : '<span style="font-size:13px;color:var(--cinza)">Sem contrato cadastrado.</span>'}
+          </div>
+        </div>
+        <div class="acoes">
+          <button class="btn btn-zap btn-sm" data-zap-cliente="${c.id}">WhatsApp</button>
+          <button class="btn btn-azul btn-sm" data-novo-contrato="${c.id}">+ Contrato</button>
+          <button class="btn btn-claro btn-sm" data-editar-cliente="${c.id}">Editar</button>
+        </div>
+      </div>`;
+  }).join('') : '<div class="vazio">Nenhum cliente ainda. Quando um lead fechar, clique em "Virou cliente" no funil.</div>';
+}
+function novoCliente() {
+  abrirFormulario('Novo cliente', CAMPOS_CLIENTE, {}, async (v) => {
+    const { data, error } = await db.from('clientes').insert(v).select().single(); if (error) throw error;
+    await carregarTudo(); aviso('Cliente cadastrado. Agora cadastre o contrato.');
+    setTimeout(() => novoContrato(data.id), 150);
+  });
+}
+function editarCliente(id) {
+  const c = clientePorId(id); if (!c) return;
+  abrirFormulario('Editar cliente', CAMPOS_CLIENTE, c, async (v) => {
+    const { error } = await db.from('clientes').update(v).eq('id', id); if (error) throw error;
+    aviso('Cliente atualizado.'); await carregarTudo();
+  });
+}
+function novoContrato(clienteId) {
+  const c = clientePorId(clienteId);
+  abrirFormulario(`Novo contrato${c ? ' · ' + c.empresa : ''}`, CAMPOS_CONTRATO, {}, async (v) => {
+    const { error } = await db.from('contratos').insert({ ...v, cliente_id: clienteId }); if (error) throw error;
+    aviso('Contrato cadastrado.'); await carregarTudo();
+  });
+}
+function editarContrato(id) {
+  const k = contratoPorId(id); if (!k) return;
+  abrirFormulario('Editar contrato', CAMPOS_CONTRATO, k, async (v) => {
+    const { error } = await db.from('contratos').update(v).eq('id', id); if (error) throw error;
+    aviso('Contrato atualizado.'); await carregarTudo();
+  });
+}
+
+// ===================== COBRANÇAS =====================
+function vencimentoNoMes(ym, dia) {
+  const [a, m] = ym.split('-').map(Number);
+  const ultimo = new Date(a, m, 0).getDate();
+  const d = Math.min(Math.max(Number(dia) || 10, 1), ultimo);
+  return `${ym}-${String(d).padStart(2, '0')}`;
+}
+async function gerarMes() {
+  const ym = $('mesCobranca').value || mesAtual();
+  const ativos = contratosAtivos().filter(k => Number(k.mensalidade) > 0);
+  if (!ativos.length) return aviso('Nenhum contrato ativo com mensalidade.');
+  const linhas = ativos.map(k => ({
+    contrato_id: k.id, referencia: ym + '-01', tipo: 'mensalidade',
+    valor: k.mensalidade, vencimento: vencimentoNoMes(ym, k.dia_vencimento), status: 'pendente'
+  }));
+  const { error } = await db.from('pagamentos').upsert(linhas, { onConflict: 'contrato_id,referencia,tipo', ignoreDuplicates: true });
+  if (error) return falhou(error, 'gerar as mensalidades');
+  aviso(`Mensalidades de ${nomeMes(ym)} prontas.`); await carregarTudo();
+}
+function renderCobrancas() {
+  if (!$('mesCobranca').value) $('mesCobranca').value = mesAtual();
+  const ref = $('mesCobranca').value + '-01';
+  const hoje = hojeISO();
+  const lista = dados.pagamentos.filter(p => p.referencia === ref);
+  $('listaCobrancas').innerHTML = lista.length ? lista.map(p => {
+    const k = contratoPorId(p.contrato_id); const c = k ? clientePorId(k.cliente_id) : null;
+    const atrasado = p.status === 'pendente' && p.vencimento && p.vencimento < hoje;
+    const tag = p.status === 'pago' ? '<span class="tag verde">Pago</span>'
+      : p.status === 'cancelado' ? '<span class="tag">Cancelado</span>'
+      : atrasado ? '<span class="tag vermelho">Atrasado</span>' : '<span class="tag amarelo">Pendente</span>';
+    return `
+      <div class="linha-item">
+        <div class="info">
+          <strong>${esc(c?.empresa || 'Cliente removido')}</strong> ${tag}
+          <div style="font-size:13px;color:var(--cinza)">${brl(p.valor)} · vence ${dataBR(p.vencimento)}${p.pago_em ? ' · pago em ' + dataBR(p.pago_em) : ''} · ${esc(k?.pacote || '')}</div>
+        </div>
+        <div class="acoes">
+          ${p.status !== 'pago' && c ? `<button class="btn btn-zap btn-sm" data-cobrar="${p.id}">Cobrar no WhatsApp</button>` : ''}
+          ${p.status !== 'pago' ? `<button class="btn btn-azul btn-sm" data-pagar="${p.id}">Marcar pago</button>` : `<button class="btn btn-claro btn-sm" data-desfazer="${p.id}">Desfazer</button>`}
+        </div>
+      </div>`;
+  }).join('') : `<div class="vazio">Nenhuma cobrança em ${nomeMes($('mesCobranca').value)}. Clique em "Gerar mensalidades do mês".</div>`;
+}
+async function marcarPago(id, pago) {
+  const { error } = await db.from('pagamentos').update(pago ? { status: 'pago', pago_em: hojeISO() } : { status: 'pendente', pago_em: null }).eq('id', id);
+  if (error) return falhou(error, 'atualizar o pagamento');
+  aviso(pago ? 'Pagamento registrado.' : 'Pagamento voltou para pendente.'); await carregarTudo();
+}
+
+// ===================== EVENTOS =====================
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.aba) {
+    document.querySelectorAll('nav.abas button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+    ['painel', 'funil', 'clientes', 'cobrancas'].forEach(a => $('aba-' + a).classList.toggle('hidden', a !== d.aba));
+  }
+  if (d.zapLead) { const l = dados.leads.find(x => x.id == d.zapLead); if (l) { if (!l.whatsapp) aviso('Lead sem WhatsApp: escolha o contato na tela do WhatsApp ou cadastre o número em Editar.'); abrirZap(l.whatsapp, MSG[d.msg](l)); } }
+  if (d.editarLead) editarLead(Number(d.editarLead));
+  if (d.converterLead) converterLead(Number(d.converterLead));
+  if (d.zapCliente) { const c = clientePorId(Number(d.zapCliente)); if (c) abrirZap(c.whatsapp, MSG.cliente(c)); }
+  if (d.editarCliente) editarCliente(Number(d.editarCliente));
+  if (d.novoContrato) novoContrato(Number(d.novoContrato));
+  if (d.editarContrato) editarContrato(Number(d.editarContrato));
+  if (d.cobrar) { const p = dados.pagamentos.find(x => x.id == d.cobrar); const k = p && contratoPorId(p.contrato_id); const c = k && clientePorId(k.cliente_id); if (c) abrirZap(c.whatsapp, MSG.cobranca(c, p)); }
+  if (d.pagar) marcarPago(Number(d.pagar), true);
+  if (d.desfazer) marcarPago(Number(d.desfazer), false);
+});
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.statusLead) mudarEtapa(Number(e.target.dataset.statusLead), e.target.value);
+  if (e.target.id === 'mesCobranca') renderCobrancas();
+});
+$('buscaLead').addEventListener('input', renderFunil);
+$('buscaCliente').addEventListener('input', renderClientes);
+$('btnNovoLead').onclick = novoLead;
+$('btnNovoCliente').onclick = novoCliente;
+$('btnGerarMes').onclick = gerarMes;
+$('btnAtualizar').onclick = () => carregarTudo().then(() => aviso('Dados atualizados.'));
+$('btnSair').onclick = async () => { await db.auth.signOut(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modalRaiz').innerHTML = ''; });
+
+// ===================== LOGIN =====================
+$('formLogin').onsubmit = async (e) => {
+  e.preventDefault();
+  $('loginErro').textContent = '';
+  const { error } = await db.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginSenha').value });
+  if (error) $('loginErro').textContent = 'E-mail ou senha incorretos.';
+};
+function mostrar(logado) {
+  $('telaLogin').classList.toggle('hidden', logado);
+  $('telaApp').classList.toggle('hidden', !logado);
+  if (logado) carregarTudo(); else $('loginSenha').value = '';
+}
+db.auth.onAuthStateChange((evento, sessao) => {
+  if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setTimeout(() => mostrar(!!sessao), 0);
+});
+</script>
+</body>
+</html>

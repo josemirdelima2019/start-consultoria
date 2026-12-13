@@ -540,6 +540,11 @@
         // WhatsApp da Start Consultoria (DDI + DDD + número, só dígitos)
         const WHATSAPP = '5583998628690';
 
+        // Banco da Start (Supabase). A chave publicável é pública por natureza:
+        // as regras do banco só permitem GRAVAR leads novos, nunca ler.
+        const SUPABASE_URL = 'https://xnxnydpwxgufbdtpocdq.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_eFHQUrxagFbhMU_sARDblQ_Ff0xG6vq';
+
         document.getElementById('ano').textContent = new Date().getFullYear();
 
         const menuBtn = document.getElementById('menuBtn');
@@ -564,6 +569,27 @@
             const v = id => document.getElementById(id).value.trim();
             const msg = `Olá! Quero agendar um diagnóstico com a Start Consultoria.\n\n` +
                 `*Nome:* ${v('nome')}\n*Empresa:* ${v('empresa')}\n*Segmento:* ${v('segmento')}\n*Desafio:* ${v('desafio') || '-'}`;
+
+            // Salva o lead no banco da Start (Supabase). Não espera a resposta,
+            // para o WhatsApp abrir na hora e não ser bloqueado pelo navegador.
+            try {
+                fetch(`${SUPABASE_URL}/rest/v1/leads`, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=minimal'
+                    },
+                    body: JSON.stringify({
+                        nome: v('nome'),
+                        empresa: v('empresa'),
+                        segmento: v('segmento') || null,
+                        desafio: v('desafio') || null
+                    })
+                }).catch(err => console.warn('Lead não salvo:', err));
+            } catch (err) { console.warn('Lead não salvo:', err); }
+
             window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
         });
     </script>
