@@ -95,14 +95,14 @@
       .rp-hero-link{color:#FBBF24;font-weight:700;font-size:.9rem;text-decoration:none}
       .rp-hero-link:hover{text-decoration:underline}
       .rp-cta .rp-vid{display:flex;flex-direction:column;align-items:center;gap:6px}
-      .rp-cta .rp-vid video{width:200px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#0F172A}
+      .rp-cta .rp-vid video{width:120px;max-width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#0F172A}
       .rp-som{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700;cursor:pointer}
       .rp-som:hover{background:rgba(255,255,255,.3)}
-      @media (max-width:640px){.rp-cta .rp-vid,.rp-cta .rp-vid video{width:100%}.rp-cta .rp-btn{width:100%;text-align:center}}
+      @media (max-width:640px){.rp-cta .rp-vid{width:100%}.rp-cta .rp-vid video{width:150px}.rp-cta .rp-btn{width:100%;text-align:center}}
     </style>
     <section class="rp-cta" aria-label="Rede de Peças para lojistas">
       <div class="rp-wrap">
-        <div class="rp-vid"><video id="rpVideo2" src="rede-de-pecas/Rede-de-Pecas-video.mp4" poster="rede-de-pecas/Rede-de-Pecas-capa.png" autoplay muted loop playsinline controls preload="metadata" aria-label="Vídeo explicando a Rede de Peças"></video><button type="button" id="rpSom2" class="rp-som">🔊 Ativar som</button></div>
+        <div class="rp-vid"><video id="rpVideo2" src="rede-de-pecas/Rede-de-Pecas-reels-curto.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Vídeo explicando a Rede de Peças"></video><button type="button" id="rpSom2" class="rp-som">🔊 Ativar som</button></div>
         <div class="rp-txt">
           <span class="rp-tag">Novo · Rede de Peças</span>
           <h2>Você tem loja de peças em João Pessoa? Seja encontrado por quem procura a peça agora.</h2>
@@ -141,18 +141,50 @@
             <div class="md:col-span-5">
                 <!-- Vídeo Rede de Peças -->
                 <div class="rp-hero-vid">
-                    <span class="rp-hero-tag">Novo · Rede de Peças</span>
-                    <video id="rpVideo" src="rede-de-pecas/Rede-de-Pecas-video.mp4" poster="rede-de-pecas/Rede-de-Pecas-capa.png" autoplay muted loop playsinline controls preload="metadata" aria-label="Vídeo explicando a Rede de Peças"></video>
+                    <span class="rp-hero-tag">Em breve · Rede de Peças para você</span>
+                    <video id="rpVideo" src="rede-de-pecas/Rede-de-Pecas-video-cliente.mp4" poster="rede-de-pecas/Rede-de-Pecas-capa-cliente.png" autoplay loop playsinline controls preload="metadata" aria-label="Vídeo: como achar a peça numa loja perto de você em João Pessoa"></video>
                     <div class="rp-hero-acoes">
-                        <button type="button" id="rpSom" class="rp-som">🔊 Ativar som</button>
-                        <a href="rede-de-pecas/" class="rp-hero-link">Sou lojista: quero participar →</a>
+                        <button type="button" id="rpSom" class="rp-som">🔇 Tirar som</button>
+                        <a href="https://wa.me/5583998628690?text=Ol%C3%A1!%20Quero%20ser%20avisado%20quando%20o%20app%20Rede%20de%20Pe%C3%A7as%20for%20lan%C3%A7ado." target="_blank" rel="noopener" class="rp-hero-link">Quero ser avisado do lançamento →</a>
                     </div>
                 </div>
                 <script>
-                  [['rpVideo','rpSom'],['rpVideo2','rpSom2']].forEach(function(par){var v=document.getElementById(par[0]),b=document.getElementById(par[1]);if(!v||!b)return;
-                    function ui(){b.textContent=v.muted?'🔊 Ativar som':'🔇 Tirar som';}
-                    b.addEventListener('click',function(){v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play();}ui();});
-                    v.addEventListener('volumechange',ui);});
+                  (function(){
+                    var pares=[['rpVideo','rpSom'],['rpVideo2','rpSom2']].map(function(p){return {v:document.getElementById(p[0]),b:document.getElementById(p[1])};}).filter(function(p){return p.v&&p.b;});
+                    function ui(p){p.b.textContent=p.v.muted?'🔊 Ativar som':'🔇 Tirar som';}
+                    var escolheu=false, tentouRolar=false;
+                    pares.forEach(function(p){
+                      p.b.addEventListener('click',function(){escolheu=true;p.v.muted=!p.v.muted;if(!p.v.muted){p.v.currentTime=0;p.v.play();}});
+                      p.v.addEventListener('volumechange',function(){
+                        if(!p.v.muted){pares.forEach(function(o){if(o!==p&&!o.v.muted){o.v.muted=true;}});}
+                        pares.forEach(ui);
+                      });
+                      ui(p);
+                    });
+                    var hero=pares.filter(function(p){return p.v.id==='rpVideo';})[0];
+                    if(!hero)return;
+                    var outro=pares.filter(function(p){return p.v.id==='rpVideo2';})[0];
+                    if(outro){outro.v.muted=true;ui(outro);}
+                    function tocarMudo(){hero.v.muted=true;ui(hero);var t=hero.v.play();if(t&&t.catch)t.catch(function(){});}
+                    function ligarSom(e){
+                      if(escolheu){parar();return;}
+                      if(e&&e.target&&e.target.closest&&e.target.closest('#rpSom,#rpSom2,#rpVideo,#rpVideo2'))return;
+                      if(e&&e.type==='scroll'){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;if(tentouRolar)return;tentouRolar=true;}
+                      hero.v.muted=false;
+                      var t=hero.v.play();
+                      if(t&&t.then){t.then(function(){parar();ui(hero);}).catch(function(){tocarMudo();});}else{parar();}
+                    }
+                    var eventos=['pointerdown','touchend','keydown','scroll'];
+                    function parar(){eventos.forEach(function(ev){window.removeEventListener(ev,ligarSom,true);});}
+                    hero.v.muted=false;
+                    var t=hero.v.play();
+                    if(t&&t.then){
+                      t.then(function(){ui(hero);}).catch(function(){
+                        tocarMudo();
+                        eventos.forEach(function(ev){window.addEventListener(ev,ligarSom,{capture:true,passive:true});});
+                      });
+                    }
+                  })();
                 </script>
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-2xl">
                     <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-5">
