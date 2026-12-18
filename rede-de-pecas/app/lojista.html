@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rede de Peças · Painel do lojista</title>
+  <meta name="theme-color" content="#0f1b2d">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="aviso-demo" class="aviso-demo oculto">Modo demonstração: nada é salvo. Preencha o config.js para usar o banco de verdade.</div>
+  <header class="topo">
+    <div class="topo-interno">
+      <a class="marca" href="index.html">
+        <div class="marca-simbolo" id="logo"></div>
+        <div>
+          <div class="marca-nome">Rede de <span>Peças</span></div>
+          <div class="marca-sub">Painel do lojista</div>
+        </div>
+      </a>
+      <div class="topo-acoes">
+        <button class="botao botao-fantasma botao-pequeno oculto" id="botao-sair"><span id="ic-sair"></span>Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="tela"></div>
+
+  <div class="fundo-janela oculto" id="janela">
+    <div class="janela">
+      <div class="janela-topo"><h3 id="janela-titulo"></h3><button class="botao botao-claro botao-icone" data-fechar>×</button></div>
+      <div class="janela-corpo" id="janela-corpo"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="comum.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var R = window.Rede, api = R.api, I = R.I, esc = R.esc;
+    var $ = function (id) { return document.getElementById(id); };
+    var S = { loja: null, pecas: [], aba: "estoque", filtro: "" };
+
+    $("logo").innerHTML = I.logo; $("ic-sair").innerHTML = I.sair;
+    if (R.demo) $("aviso-demo").classList.remove("oculto");
+    $("botao-sair").addEventListener("click", function () {
+      api.sair().then(function () { S.loja = null; telaEntrada(); });
+    });
+
+    // ---------- janela ----------
+    function abrir(titulo, html) { $("janela-titulo").textContent = titulo; $("janela-corpo").innerHTML = html; $("janela").classList.remove("oculto"); }
+    function fechar() { $("janela").classList.add("oculto"); }
+    $("janela").addEventListener("click", function (e) { if (e.target === this || e.target.closest("[data-fechar]")) fechar(); });
+
+    // ================= ENTRADA =================
+    function telaEntrada(modo, erro) {
+      $("botao-sair").classList.add("oculto");
+      modo = modo || "entrar";
+      $("tela").innerHTML = '<div class="entrada-tela"><div class="janela"><div class="janela-corpo">' +
+        '<h2 style="margin:4px 0 4px">Painel do lojista</h2><p style="color:var(--texto-2);margin:0 0 16px">Cadastre suas peças e mantenha o estoque em dia para aparecer nas buscas.</p>' +
+        '<div class="abas"><button data-modo="entrar" class="' + (modo === "entrar" ? "ativo" : "") + '">Entrar</button><button data-modo="criar" class="' + (modo === "criar" ? "ativo" : "") + '">Criar conta de lojista</button></div>' +
+        (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+        '<form id="form-entrada"><div class="campo"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>' +
+        '<div class="campo"><label>Senha</label><input name="senha" type="password" required minlength="6"></div>' +
+        '<button class="botao botao-primario" style="width:100%">' + (modo === "criar" ? "Criar conta" : "Entrar") + '</button></form>' +
+        (R.demo ? '<p style="margin-bottom:0"><button class="botao botao-claro" id="entrar-demo" style="width:100%">Ver o painel com a loja de exemplo</button></p>' : '') +
+        '<p style="font-size:13px;color:var(--texto-2);margin-bottom:0">A conta de lojista é separada da conta de cliente. Use um e-mail só para a loja.</p>' +
+        '</div></div></div>';
+      $("tela").querySelector(".abas").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) telaEntrada(b.dataset.modo); });
+      if (R.demo) $("entrar-demo").addEventListener("click", function () { api.entrarDemoLojista().then(carregar); });
+      $("form-entrada").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = new FormData(this), email = f.get("email").trim(), senha = f.get("senha");
+        var acao = modo === "criar"
+          ? api.criarConta(email, senha, "lojista").then(function (r) {
+              if (r.precisaConfirmar) { telaEntrada("entrar", "Conta criada. Abra o link que chegou no seu e-mail e depois entre aqui."); return null; }
+              return api.sessao();
+            })
+          : api.entrar(email, senha);
+        acao.then(function (u) { if (u) carregar(); }).catch(function (er) { telaEntrada(modo, R.erroLegivel(er)); });
+      });
+    }
+
+    function carregar() {
+      $("botao-sair").classList.remove("oculto");
+      api.minhaLoja().then(function (l) {
+        S.loja = l;
+        if (!l) return telaCadastroLoja();
+        return api.listarPecas().then(function (ps) { S.pecas = ps || []; telaPainel(); });
+      }).catch(function (e) { telaEntrada("entrar", R.erroLegivel(e)); });
+    }
+
+    // ================= CADASTRO DA LOJA =================
+    function camposLoja(l) {
+      l = l || {};
+      return '<div class="campo"><label>Nome da loja</label><input name="nome_fantasia" required maxlength="80" value="' + esc(l.nome_fantasia) + '"></div>' +
+        '<div class="linha-campos"><div class="campo"><label>CNPJ ou MEI</label><input name="cnpj_ou_mei" value="' + esc(l.cnpj_ou_mei) + '"></div>' +
+        '<div class="campo"><label>WhatsApp da loja</label><input name="whatsapp" required inputmode="tel" placeholder="83 9 9999-9999" value="' + esc(l.whatsapp) + '"></div></div>' +
+        '<div class="campo"><label>Link do catálogo digital (opcional)</label><input name="url_catalogo_digital" type="url" placeholder="https://" value="' + esc(l.url_catalogo_digital) + '"></div>' +
+        '<div class="linha-campos"><div class="campo"><label>Bairro</label><input name="bairro" value="' + esc(l.bairro) + '"></div>' +
+        '<div class="campo"><label>Endereço</label><input name="endereco" value="' + esc(l.endereco) + '"></div></div>' +
+        '<div class="linha-campos"><div class="campo"><label>Latitude</label><input name="latitude" inputmode="decimal" value="' + esc(l.latitude) + '"></div>' +
+        '<div class="campo"><label>Longitude</label><input name="longitude" inputmode="decimal" value="' + esc(l.longitude) + '"></div></div>' +
+        '<p style="margin-top:-4px"><button type="button" class="botao botao-claro botao-pequeno" id="pegar-local">' + I.local + 'Usar a localização deste aparelho (estando na loja)</button></p>' +
+        '<div class="campo"><label>Com que frequência você atualiza o estoque?</label><select name="frequencia_atualizacao">' +
+        Object.keys(R.NOME_FREQ).map(function (k) { return '<option value="' + k + '"' + ((l.frequencia_atualizacao || "diaria") === k ? " selected" : "") + '>' + R.NOME_FREQ[k] + '</option>'; }).join("") +
+        '</select><small>O app avisa você quando passar do prazo, e o cliente vê se seu estoque está em dia.</small></div>';
+    }
+    function lerLoja(form) {
+      var f = new FormData(form), d = {};
+      ["nome_fantasia", "cnpj_ou_mei", "whatsapp", "url_catalogo_digital", "bairro", "endereco", "frequencia_atualizacao"].forEach(function (k) {
+        var v = String(f.get(k) || "").trim(); d[k] = v || null;
+      });
+      d.latitude = R.numeroBR(String(f.get("latitude") || "").replace(",", "."));
+      d.longitude = R.numeroBR(String(f.get("longitude") || "").replace(",", "."));
+      if (d.url_catalogo_digital && !R.linkSeguro(d.url_catalogo_digital)) throw new Error("O link do catálogo precisa começar com https://");
+      return d;
+    }
+    function ligarLocal(form) {
+      var b = $("pegar-local"); if (!b) return;
+      b.addEventListener("click", function () {
+        if (!navigator.geolocation) return R.aviso("Este aparelho não informa a localização.");
+        navigator.geolocation.getCurrentPosition(function (p) {
+          form.latitude.value = p.coords.latitude.toFixed(6); form.longitude.value = p.coords.longitude.toFixed(6);
+          R.aviso("Localização preenchida.");
+        }, function () { R.aviso("Não foi possível pegar a localização."); });
+      });
+    }
+    function telaCadastroLoja(erro) {
+      $("tela").innerHTML = '<div class="entrada-tela"><div class="janela" style="max-width:620px"><div class="janela-corpo">' +
+        '<h2 style="margin:4px 0">Cadastre sua loja</h2><p style="color:var(--texto-2);margin:0 0 16px">Você começa no plano gratuito, com até 1.000 peças. Cidade: ' + esc(R.CIDADE) + ' - ' + esc(R.ESTADO) + '.</p>' +
+        (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+        '<form id="form-loja">' + camposLoja() + '<button class="botao botao-primario" style="width:100%">Cadastrar loja</button></form></div></div></div>';
+      var form = $("form-loja"); ligarLocal(form);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var d; try { d = lerLoja(form); } catch (er) { return telaCadastroLoja(er.message); }
+        api.criarLoja(d).then(function () { R.aviso("Loja cadastrada!"); carregar(); }).catch(function (er) { telaCadastroLoja(R.erroLegivel(er)); });
+      });
+    }
+
+    // ================= PAINEL =================
+    var MENU = [
+      ["estoque", "Estoque", "caixa"], ["importar", "Importar planilha", "planilha"],
+      ["procuradas", "Mais procuradas", "grafico"], ["loja", "Minha loja", "loja"], ["plano", "Plano e créditos", "cartao"]
+    ];
+    function telaPainel() {
+      var l = S.loja;
+      $("tela").innerHTML = '<div class="painel"><nav class="menu-lateral" id="menu">' +
+        '<div class="menu-loja"><strong>' + esc(l.nome_fantasia) + '</strong><span>' + esc(l.bairro || l.cidade) + ' · Plano ' + esc(R.NOME_PLANO[l.plano_atual] || l.plano_atual) + '</span></div>' +
+        MENU.map(function (m) { return '<button data-aba="' + m[0] + '" class="' + (S.aba === m[0] ? "ativo" : "") + '">' + I[m[2]] + m[1] + '</button>'; }).join("") +
+        '</nav><section class="area" id="area"></section></div>';
+      $("menu").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-aba]"); if (!b) return;
+        S.aba = b.dataset.aba; telaPainel();
+      });
+      ({ estoque: abaEstoque, importar: abaImportar, procuradas: abaProcuradas, loja: abaLoja, plano: abaPlano })[S.aba]();
+    }
+
+    function situacaoEstoque() {
+      var l = S.loja, dias = R.DIAS_FREQ[l.frequencia_atualizacao] || 1;
+      var ultima = l.ultima_atualizacao_estoque ? new Date(l.ultima_atualizacao_estoque) : null;
+      var proxima = ultima ? new Date(ultima.getTime() + dias * 86400000) : null;
+      return { emDia: R.estoqueEmDia(l.ultima_atualizacao_estoque, l.frequencia_atualizacao), ultima: ultima, proxima: proxima };
+    }
+
+    // ---------- Uso do limite e pedido de subir de plano ----------
+    function milhar(n) { return Number(n || 0).toLocaleString("pt-BR"); }
+    function usoLimite(qtd) {
+      var lim = S.loja.limite_pecas || 0;
+      var pct = lim ? Math.min(100, Math.round(qtd * 100 / lim)) : 0;
+      return { qtd: qtd, lim: lim, pct: pct, perto: lim && pct >= 80 };
+    }
+    function avisoLimite(qtd) {
+      var u = usoLimite(qtd);
+      if (!u.perto) return '';
+      return '<div class="alerta alerta-amarelo"><div><strong>Você usou ' + milhar(u.qtd) + ' das ' + milhar(u.lim) + ' peças do seu plano.</strong> Para cadastrar mais peças, suba de plano quando quiser em Plano e créditos.</div>' +
+        '<button class="botao botao-primario" id="ir-plano">Ver planos</button></div>';
+    }
+    function textoPedido(plano) {
+      return 'Olá, equipe Rede de Peças! Sou da loja ' + S.loja.nome_fantasia + ' e quero subir para o plano ' + plano.nome +
+        ' (' + plano.preco + '). Hoje uso ' + milhar(S.pecas.length) + ' de ' + milhar(S.loja.limite_pecas || 0) + ' peças. Podem me ajudar?';
+    }
+    function pedirUpgrade(plano, botao) {
+      botao.disabled = true;
+      // abre o WhatsApp já, no clique (o navegador bloqueia janelas abertas depois de esperar a internet)
+      var link = R.WHATSAPP_EQUIPE ? R.linkWhats(R.WHATSAPP_EQUIPE, textoPedido(plano)) : null;
+      var janela = link ? window.open(link, "_blank") : null;
+      if (janela) janela.opener = null;
+      api.pedirUpgrade(plano.id).then(function () {
+        S.loja.plano_solicitado = plano.id; S.loja.plano_solicitado_em = new Date().toISOString();
+        R.aviso("Pedido registrado. A equipe confirma com você pelo WhatsApp.");
+        if (link && !janela) window.location.href = link;
+        abaPlano();
+      }).catch(function (er) { R.aviso(R.erroLegivel(er)); botao.disabled = false; });
+    }
+
+    // ---------- Estoque ----------
+    function abaEstoque() {
+      var ps = S.pecas, st = situacaoEstoque();
+      var disp = ps.filter(function (p) { return p.quantidade_estoque > 0; }).length;
+      var alerta = st.emDia
+        ? '<div class="alerta alerta-verde"><div><strong>Estoque em dia.</strong> Atualizado ' + esc(R.tempoAtras(S.loja.ultima_atualizacao_estoque)) + '. Próxima conferência até ' + esc(R.dataBR(st.proxima)) + ' (' + esc(R.NOME_FREQ[S.loja.frequencia_atualizacao]) + ').</div></div>'
+        : '<div class="alerta alerta-amarelo"><div><strong>Hora de conferir o estoque.</strong> ' +
+          (st.ultima ? 'A última atualização foi ' + esc(R.tempoAtras(S.loja.ultima_atualizacao_estoque)) + '.' : 'Você ainda não atualizou o estoque.') +
+          ' Ajuste as quantidades ou, se nada mudou, confirme. Quem atualiza hoje aparece primeiro na busca e ganha o selo \"Estoque atualizado hoje\".</div><button class="botao botao-primario" id="confirmar">' + I.check + 'Confirmar estoque de hoje</button></div>';
+      $("area").innerHTML = '<h2>Estoque</h2><p class="area-sub">Mude as quantidades com os botões − e +. Peça com quantidade zero some da busca.</p>' + alerta +
+        '<div class="indicadores">' +
+        '<div class="cartao indicador"><span>Peças cadastradas</span><strong>' + ps.length + '</strong></div>' +
+        '<div class="cartao indicador"><span>Disponíveis na busca</span><strong>' + disp + '</strong></div>' +
+        '<div class="cartao indicador"><span>Sem estoque</span><strong>' + (ps.length - disp) + '</strong></div>' +
+        '<div class="cartao indicador"><span>Uso do limite do plano</span><strong>' + milhar(ps.length) + ' de ' + (S.loja.limite_pecas ? milhar(S.loja.limite_pecas) : "-") + '</strong></div></div>' + avisoLimite(ps.length) +
+        '<div class="cartao"><div class="barra-ferramentas"><input class="entrada" id="filtro" placeholder="Filtrar por nome, código ou modelo" value="' + esc(S.filtro) + '">' +
+        '<button class="botao botao-primario" id="nova" style="margin-left:auto">' + I.mais + 'Nova peça</button>' +
+        (st.emDia ? '<button class="botao botao-claro" id="confirmar">' + I.check + 'Confirmar estoque</button>' : '') + '</div>' +
+        '<div class="tabela-rolagem"><table><thead><tr><th>Código</th><th>Peça</th><th>Aplicação</th><th>Preço</th><th>Quantidade</th><th></th></tr></thead><tbody id="linhas"></tbody></table></div></div>';
+      desenharLinhas();
+      if ($("ir-plano")) $("ir-plano").addEventListener("click", function () { S.aba = "plano"; telaPainel(); });
+      $("filtro").addEventListener("input", function () { S.filtro = this.value; desenharLinhas(); });
+      $("nova").addEventListener("click", function () { formPeca(); });
+      var c = $("confirmar"); if (c) c.addEventListener("click", confirmar);
+      $("linhas").addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        var p = S.pecas.find(function (x) { return String(x.id) === b.dataset.id; });
+        if (b.dataset.acao === "mais" || b.dataset.acao === "menos") {
+          var q = Math.max(0, p.quantidade_estoque + (b.dataset.acao === "mais" ? 1 : -1));
+          b.disabled = true;
+          api.mudarQuantidade(p.id, q).then(function () {
+            p.quantidade_estoque = q; p.disponivel = q > 0; S.loja.ultima_atualizacao_estoque = new Date().toISOString(); abaEstoque();
+          }).catch(function (er) { R.aviso(R.erroLegivel(er)); b.disabled = false; });
+        } else if (b.dataset.acao === "editar") formPeca(p);
+        else if (b.dataset.acao === "excluir") {
+          if (!confirm('Excluir "' + p.nome_peca + '" do estoque?')) return;
+          api.excluirPeca(p.id).then(function () { S.pecas = S.pecas.filter(function (x) { return x !== p; }); abaEstoque(); })
+            .catch(function (er) { R.aviso(R.erroLegivel(er)); });
+        }
+      });
+    }
+    function desenharLinhas() {
+      var f = R.semAcento(S.filtro).trim();
+      var lista = S.pecas.filter(function (p) {
+        return !f || R.semAcento([p.codigo_sku, p.nome_peca, p.marca_veiculo, p.modelo_veiculo].join(" ")).indexOf(f) >= 0;
+      });
+      $("linhas").innerHTML = lista.length ? lista.map(function (p) {
+        var id = esc(p.id);
+        return '<tr><td>' + esc(p.codigo_sku) + '</td><td><strong>' + esc(p.nome_peca) + '</strong><div class="loja-sub">' + esc(p.categoria) + '</div></td>' +
+          '<td>' + esc([p.marca_veiculo, p.modelo_veiculo, p.ano_aplicacao].filter(Boolean).join(" · ") || "-") + '</td>' +
+          '<td>' + esc(R.dinheiro(p.preco)) + '</td>' +
+          '<td><div class="qtd"><button class="botao botao-claro botao-icone" data-acao="menos" data-id="' + id + '" aria-label="Diminuir">' + I.menos + '</button>' +
+          '<strong>' + p.quantidade_estoque + '</strong><button class="botao botao-claro botao-icone" data-acao="mais" data-id="' + id + '" aria-label="Aumentar">' + I.mais + '</button></div></td>' +
+          '<td><div class="acoes-linha"><button class="botao botao-claro botao-icone" data-acao="editar" data-id="' + id + '" aria-label="Editar">' + I.lapis + '</button>' +
+          '<button class="botao botao-perigo botao-icone" data-acao="excluir" data-id="' + id + '" aria-label="Excluir">' + I.lixo + '</button></div></td></tr>';
+      }).join("") : '<tr><td colspan="6"><div class="vazio">' + (S.pecas.length ? "Nenhuma peça com esse filtro." : "Nenhuma peça ainda. Use <strong>Nova peça</strong> ou <strong>Importar planilha</strong>.") + '</div></td></tr>';
+    }
+    function confirmar() {
+      api.confirmarEstoque().then(function (quando) {
+        S.loja.ultima_atualizacao_estoque = quando || new Date().toISOString();
+        R.aviso("Estoque confirmado. Obrigado!"); abaEstoque();
+      }).catch(function (er) { R.aviso(R.erroLegivel(er)); });
+    }
+    function formPeca(p, erro) {
+      p = p || { categoria: "moto", quantidade_estoque: 1 };
+      abrir(p.id ? "Editar peça" : "Nova peça", (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+        '<form id="form-peca"><div class="linha-campos"><div class="campo"><label>Código (SKU)</label><input name="codigo_sku" required maxlength="40" value="' + esc(p.codigo_sku) + '"></div>' +
+        '<div class="campo"><label>Categoria</label><select name="categoria">' + ["moto", "carro", "pesada"].map(function (c) { return '<option' + (p.categoria === c ? " selected" : "") + '>' + c + '</option>'; }).join("") + '</select></div></div>' +
+        '<div class="campo"><label>Nome da peça</label><input name="nome_peca" required maxlength="120" value="' + esc(p.nome_peca) + '"></div>' +
+        '<div class="linha-campos"><div class="campo"><label>Marca do veículo</label><input name="marca_veiculo" value="' + esc(p.marca_veiculo) + '"></div>' +
+        '<div class="campo"><label>Modelo</label><input name="modelo_veiculo" value="' + esc(p.modelo_veiculo) + '"></div></div>' +
+        '<div class="linha-campos"><div class="campo"><label>Ano de aplicação</label><input name="ano_aplicacao" placeholder="2016-2024" value="' + esc(p.ano_aplicacao) + '"></div>' +
+        '<div class="campo"><label>Preço (R$)</label><input name="preco" inputmode="decimal" placeholder="35,90" value="' + esc(p.preco == null ? "" : String(p.preco).replace(".", ",")) + '"></div></div>' +
+        '<div class="campo"><label>Quantidade em estoque</label><input name="quantidade_estoque" type="number" min="0" step="1" required value="' + esc(p.quantidade_estoque) + '"></div>' +
+        '<button class="botao botao-primario" style="width:100%">Salvar peça</button></form>');
+      $("form-peca").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = new FormData(this);
+        var d = { id: p.id, codigo_sku: f.get("codigo_sku").trim(), categoria: f.get("categoria"), nome_peca: f.get("nome_peca").trim(),
+          marca_veiculo: f.get("marca_veiculo").trim() || null, modelo_veiculo: f.get("modelo_veiculo").trim() || null,
+          ano_aplicacao: f.get("ano_aplicacao").trim() || null, preco: milhar(f.get("preco")),
+          quantidade_estoque: Math.max(0, parseInt(f.get("quantidade_estoque"), 10) || 0) };
+        if (!d.id) delete d.id;
+        api.salvarPeca(d).then(function () {
+          fechar(); R.aviso("Peça salva."); return api.listarPecas();
+        }).then(function (ps) {
+          if (ps) { S.pecas = ps; S.loja.ultima_atualizacao_estoque = new Date().toISOString(); abaEstoque(); }
+        }).catch(function (er) { formPeca(p, R.erroLegivel(er)); });
+      });
+    }
+
+    // ---------- Importar ----------
+    var COLUNAS = ["codigo_sku", "nome_peca", "categoria", "marca_veiculo", "modelo_veiculo", "ano_aplicacao", "preco", "quantidade_estoque"];
+    function abaImportar() {
+      $("area").innerHTML = '<h2>Importar planilha</h2><p class="area-sub">Envie sua planilha (Excel .xlsx ou .csv) com as colunas do modelo. Peça com o mesmo código é atualizada; código novo vira peça nova.</p>' +
+        '<div class="cartao bloco"><label class="area-arquivo" for="arquivo"><div class="vazio-icone">' + I.planilha + '</div>' +
+        '<h3 style="margin:10px 0 4px">Escolher planilha</h3><p style="margin:0">Colunas: ' + COLUNAS.join(", ") + '</p></label>' +
+        '<input type="file" id="arquivo" accept=".csv,.xlsx,.xls" class="oculto"><div id="previa" style="margin-top:16px"></div></div>' +
+        '<div class="cartao bloco"><h3>Não tem planilha?</h3><p>Baixe o modelo, preencha no Excel ou no Google Planilhas e envie aqui.</p><a class="botao botao-claro" href="modelo-planilha-pecas.csv" download>' + I.planilha + 'Baixar modelo</a></div>';
+      $("arquivo").addEventListener("change", function () {
+        var arq = this.files[0]; if (!arq) return;
+        if (!window.XLSX) { R.aviso("O leitor de planilhas não carregou. Verifique a internet e tente de novo."); return; }
+        var leitor = new FileReader();
+        leitor.onload = function (ev) {
+          try {
+            var wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
+            var linhas = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+            mostrarPrevia(linhas);
+          } catch (er) { $("previa").innerHTML = '<p class="erro">Não consegui ler o arquivo: ' + esc(er.message) + '</p>'; }
+        };
+        leitor.readAsArrayBuffer(arq);
+      });
+    }
+    function normalizarChave(k) { return R.semAcento(k).trim().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
+    function mostrarPrevia(brutas) {
+      var boas = [], erros = [], vistos = {};
+      brutas.forEach(function (b, i) {
+        var r = {}; Object.keys(b).forEach(function (k) { r[normalizarChave(k)] = b[k]; });
+        var sku = String(r.codigo_sku || "").trim(), nome = String(r.nome_peca || "").trim();
+        var linha = i + 2;
+        if (!sku && !nome) return;
+        if (!sku || !nome) { erros.push("Linha " + linha + ": falta o código ou o nome."); return; }
+        if (vistos[sku]) { erros.push("Linha " + linha + ": código " + sku + " repetido na planilha (fica a última)."); }
+        var cat = R.semAcento(r.categoria).trim() || "moto";
+        if (["moto", "carro", "pesada"].indexOf(cat) < 0) { erros.push("Linha " + linha + ": categoria \"" + r.categoria + "\" vira moto."); cat = "moto"; }
+        var q = parseInt(String(r.quantidade_estoque).replace(/\D/g, ""), 10);
+        vistos[sku] = { codigo_sku: sku, nome_peca: nome, categoria: cat,
+          marca_veiculo: String(r.marca_veiculo || "").trim() || null, modelo_veiculo: String(r.modelo_veiculo || "").trim() || null,
+          ano_aplicacao: String(r.ano_aplicacao || "").trim() || null, preco: milhar(r.preco),
+          quantidade_estoque: isNaN(q) ? 0 : q };
+      });
+      boas = Object.keys(vistos).map(function (k) { return vistos[k]; });
+      var limite = S.loja.limite_pecas || 1000;
+      $("previa").innerHTML = '<div class="alerta ' + (boas.length ? "alerta-azul" : "alerta-amarelo") + '"><div><strong>' + boas.length + ' peça(s) prontas para importar.</strong>' +
+        (boas.length > limite ? " Seu plano aceita até " + limite + " peças." : "") + '</div>' +
+        (boas.length ? '<button class="botao botao-primario" id="importar">' + I.check + 'Importar agora</button>' : '') + '</div>' +
+        (erros.length ? '<ul class="lista-simples cartao">' + erros.slice(0, 20).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join("") + '</ul>' : '');
+      var b = $("importar");
+      if (b) b.addEventListener("click", function () {
+        b.disabled = true; b.textContent = "Importando...";
+        api.importarPecas(boas).then(function (n) {
+          R.aviso(n + " peça(s) importadas."); return api.listarPecas();
+        }).then(function (ps) {
+          S.pecas = ps || S.pecas; S.loja.ultima_atualizacao_estoque = new Date().toISOString(); S.aba = "estoque"; telaPainel();
+        }).catch(function (er) { b.disabled = false; b.textContent = "Tentar de novo"; R.aviso(R.erroLegivel(er)); });
+      });
+    }
+
+    // ---------- Mais procuradas ----------
+    function abaProcuradas() {
+      $("area").innerHTML = '<h2>Mais procuradas em ' + esc(S.loja.cidade) + '</h2><p class="area-sub">O que os clientes buscaram nos últimos 30 dias. As marcadas como "ninguém tinha" são chance de venda: cadastre se você tiver.</p><div class="cartao"><ul class="lista-simples" id="lista"><li>Carregando...</li></ul></div>';
+      api.maisProcuradas().then(function (ls) {
+        $("lista").innerHTML = (ls && ls.length) ? ls.map(function (t) {
+          return '<li><span><strong>' + esc(t.termo) + '</strong></span><span class="selos"><span class="selo selo-cinza">' + t.vezes + ' busca(s)</span>' +
+            (t.sem_resultado > 0 ? '<span class="selo selo-amarelo">' + t.sem_resultado + 'x ninguém tinha</span>' : '') + '</span></li>';
+        }).join("") : '<li>Ainda não há buscas na sua cidade.</li>';
+      }).catch(function (er) { $("lista").innerHTML = '<li class="erro">' + esc(R.erroLegivel(er)) + '</li>'; });
+    }
+
+    // ---------- Minha loja ----------
+    function abaLoja(erro) {
+      $("area").innerHTML = '<h2>Minha loja</h2><p class="area-sub">Esses dados aparecem para o cliente na busca.</p>' +
+        (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+        '<div class="cartao bloco" style="max-width:680px"><form id="form-loja">' + camposLoja(S.loja) +
+        '<button class="botao botao-primario">Salvar dados da loja</button></form></div>' +
+        (S.loja.codigo_indicacao ? '<div class="cartao bloco" style="max-width:680px"><h3>Seu código de indicação</h3><p>Passe para outros lojistas: <strong>' + esc(S.loja.codigo_indicacao) + '</strong></p></div>' : '');
+      var form = $("form-loja"); ligarLocal(form);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var d; try { d = lerLoja(form); } catch (er) { return abaLoja(er.message); }
+        api.atualizarLoja(d).then(function (l) { S.loja = l; R.aviso("Dados salvos."); telaPainel(); }).catch(function (er) { abaLoja(R.erroLegivel(er)); });
+      });
+    }
+
+    // ---------- Plano e créditos ----------
+    function abaPlano() {
+      var l = S.loja;
+      var status = { ativo: ["selo-verde", "Ativo"], teste_24h: ["selo-amarelo", "Em teste"], bloqueado: ["selo-vermelho", "Suspenso"] }[l.status_assinatura] || ["selo-cinza", l.status_assinatura];
+      var u = usoLimite(S.pecas.length);
+      var pedido = l.plano_solicitado ? R.PLANOS_PAGOS.find(function (x) { return x.id === l.plano_solicitado; }) : null;
+      var cartoesPlano = R.PLANOS_PAGOS.map(function (pl) {
+        var atual = l.plano_atual === pl.id, pedidoEste = l.plano_solicitado === pl.id;
+        return '<div class="cartao plano-cartao' + (pl.id === "pro_99" ? ' plano-destaque' : '') + '"><div class="plano-topo"><strong>' + esc(pl.nome) + '</strong><span>' + esc(pl.preco) + '</span></div>' +
+          '<ul>' + pl.itens.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>' +
+          (atual ? '<span class="selo selo-verde">Seu plano atual</span>'
+            : '<button class="botao ' + (pedidoEste ? 'botao-claro' : 'botao-primario') + '" data-upgrade="' + pl.id + '">' + (pedidoEste ? 'Pedir de novo' : 'Subir para ' + esc(pl.nome)) + '</button>') + '</div>';
+      }).join("");
+      $("area").innerHTML = '<h2>Plano e créditos</h2><p class="area-sub">Sua assinatura é só da loja. O cliente não paga nada no app: ele paga a peça direto para você.</p>' +
+        '<div class="cartao uso-limite"><div class="barra-ferramentas"><strong>Você usou ' + milhar(u.qtd) + ' das ' + milhar(u.lim) + ' peças do seu plano</strong><span style="margin-left:auto">' + u.pct + '%</span></div>' +
+        '<div class="barra-uso"><div class="barra-uso-cheia' + (u.perto ? ' barra-uso-alerta' : '') + '" style="width:' + u.pct + '%"></div></div></div>' +
+        (pedido ? '<div class="alerta alerta-azul"><div><strong>Pedido enviado: plano ' + esc(pedido.nome) + '.</strong> Registrado ' + esc(R.tempoAtras(l.plano_solicitado_em)) + '. A equipe confirma com você pelo WhatsApp. Nada é cobrado automaticamente.</div></div>' : '') +
+        '<h3 class="titulo-secao">Subir de plano</h3><p class="area-sub">Pode pedir quando quiser, inclusive no período grátis. Seu pedido fica registrado e a equipe fala com você pelo WhatsApp. Nenhuma cobrança é feita pelo app.</p>' +
+        '<div class="planos-grade">' + cartoesPlano + '</div>' +
+        '<div class="indicadores"><div class="cartao indicador"><span>Plano atual</span><strong>' + esc(R.NOME_PLANO[l.plano_atual] || l.plano_atual) + '</strong></div>' +
+        '<div class="cartao indicador"><span>Situação</span><strong><span class="selo ' + status[0] + '" style="font-size:14px">' + esc(status[1]) + '</span></strong></div>' +
+        '<div class="cartao indicador"><span>Contatos no WhatsApp (7 dias)</span><strong id="c7">-</strong></div>' +
+        '<div class="cartao indicador"><span>Contatos no WhatsApp (30 dias)</span><strong id="c30">-</strong></div></div>' +
+        '<div id="bloco-creditos"></div>' +
+        '<div class="cartao"><div class="barra-ferramentas"><strong>Histórico da assinatura</strong></div><div class="tabela-rolagem"><table><thead><tr><th>Plano</th><th>Valor mensal</th><th>Situação</th><th>Início</th><th>Próximo vencimento</th></tr></thead><tbody id="assin"><tr><td colspan="5">Carregando...</td></tr></tbody></table></div></div>' +
+        '<p class="area-sub" style="margin-top:14px">O catálogo simples, montado sozinho a partir das suas peças, continua grátis. O catálogo profissional com a sua marca vem nos planos pagos.</p>';
+      Array.prototype.forEach.call(document.querySelectorAll("[data-upgrade]"), function (b) {
+        b.addEventListener("click", function () {
+          var pl = R.PLANOS_PAGOS.find(function (x) { return x.id === b.dataset.upgrade; });
+          pedirUpgrade(pl, b);
+        });
+      });
+      api.meusCreditos().then(function (c) {
+        if (!c) return;
+        $("c7").textContent = c.contatos_7_dias; $("c30").textContent = c.contatos_30_dias;
+        $("bloco-creditos").innerHTML = c.creditos_ligados
+          ? '<div class="alerta ' + (c.saldo > 0 ? "alerta-azul" : "alerta-amarelo") + '"><div><strong>Saldo: ' + c.saldo + ' crédito(s).</strong> Cada cliente que chama sua loja pelo WhatsApp usa 1 crédito (no máximo 1 por cliente a cada 24 h).' +
+            (c.saldo > 0 ? '' : ' Sem saldo, suas peças saem da busca até você recarregar.') + '</div></div>'
+          : '<div class="alerta alerta-verde"><div><strong>Cobrança por contato ainda não começou.</strong> Por enquanto os contatos que sua loja recebe são só contados, sem custo.</div></div>';
+      }).catch(function () {});
+      api.minhasAssinaturas().then(function (as) {
+        $("assin").innerHTML = (as && as.length) ? as.map(function (a) {
+          return '<tr><td>' + esc(R.NOME_PLANO[a.plano] || a.plano) + '</td><td>' + esc(R.dinheiro(a.valor_mensal)) + '</td><td>' + esc(a.status) + '</td><td>' + esc(R.dataBR(a.inicio)) + '</td><td>' + esc(R.dataBR(a.proximo_vencimento)) + '</td></tr>';
+        }).join("") : '<tr><td colspan="5">Nenhuma assinatura paga ainda. Você está no plano gratuito.</td></tr>';
+      }).catch(function () {});
+    }
+
+    // ---------- início ----------
+    api.sessao().then(function (u) { if (u) carregar(); else telaEntrada(); }).catch(function () { telaEntrada(); });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rede de Peças · Ache a peça perto de você</title>
+  <meta name="description" content="Busque peças de moto e carro no estoque das lojas da sua cidade e chame a loja no WhatsApp.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="aviso-demo" class="aviso-demo oculto">Modo demonstração: lojas e peças de exemplo. Preencha o config.js para usar o banco de verdade.</div>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <a class="marca" href="index.html">
+        <div class="marca-simbolo" id="logo"></div>
+        <div>
+          <div class="marca-nome">Rede de <span>Peças</span></div>
+          <div class="marca-sub">Peças de moto e carro perto de você</div>
+        </div>
+      </a>
+      <div class="topo-acoes">
+        <a class="botao botao-fantasma botao-pequeno" href="lojista.html"><span id="ic-loja"></span><span class="texto-longo">Sou lojista</span></a>
+        <button class="botao botao-primario botao-pequeno" id="botao-conta"><span id="ic-usuario"></span><span id="texto-conta">Entrar</span></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="heroi">
+    <div class="heroi-interno">
+      <h1>Ache a peça certa, na loja mais perto</h1>
+      <p>Veja quem tem a peça em estoque agora e chame a loja direto no WhatsApp.</p>
+      <form class="caixa-busca" id="form-busca">
+        <input id="campo-busca" type="search" placeholder="Ex.: pastilha de freio CG 160" autocomplete="off" aria-label="O que você procura?">
+        <button class="botao botao-primario" type="submit"><span id="ic-busca"></span>Buscar</button>
+      </form>
+      <div class="busca-extras" id="chips">
+        <button class="chip ativo" data-cat="">Todas</button>
+        <button class="chip" data-cat="moto">Moto</button>
+        <button class="chip" data-cat="carro">Carro</button>
+        <button class="chip" data-cat="pesada">Pesada</button>
+      </div>
+      <div class="local-info">
+        <span id="ic-local"></span>
+        <span id="texto-local"></span>
+        <button class="chip" id="botao-local" type="button">Usar minha localização</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="conteudo">
+    <div id="resultado"></div>
+    <div id="boas-vindas">
+      <div class="vantagens">
+        <div class="cartao vantagem"><div class="marca-simbolo" id="v1"></div><h4>Estoque de verdade</h4><p>As lojas atualizam o estoque com frequência. Você vê quando foi a última atualização.</p></div>
+        <div class="cartao vantagem"><div class="marca-simbolo" id="v2"></div><h4>Perto de você</h4><p>Com a localização ligada, as lojas mais próximas aparecem primeiro.</p></div>
+        <div class="cartao vantagem"><div class="marca-simbolo" id="v3"></div><h4>Fale direto com a loja</h4><p>Um toque abre o WhatsApp da loja com a peça já escrita na mensagem.</p></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="rodape">Rede de Peças · Start Consultoria · O pagamento da peça é feito direto com a loja.</footer>
+
+  <!-- Janela da conta do cliente -->
+  <div class="fundo-janela oculto" id="janela-conta">
+    <div class="janela">
+      <div class="janela-topo"><h3 id="titulo-conta">Sua conta</h3><button class="botao botao-claro botao-icone" data-fechar>×</button></div>
+      <div class="janela-corpo" id="corpo-conta"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="comum.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var R = window.Rede, api = R.api, I = R.I, esc = R.esc;
+    var estado = { lat: null, lon: null, categoria: "", ultimos: [], termo: "", usuario: null, cliente: null };
+    var $ = function (id) { return document.getElementById(id); };
+
+    // ícones
+    $("logo").innerHTML = I.logo; $("ic-loja").innerHTML = I.loja; $("ic-usuario").innerHTML = I.usuario;
+    $("ic-busca").innerHTML = I.busca; $("ic-local").innerHTML = I.local;
+    $("v1").innerHTML = I.caixa.replace('currentColor', '#fff'); $("v2").innerHTML = I.local.replace('currentColor', '#fff'); $("v3").innerHTML = I.whats.replace('currentColor', '#fff');
+    if (R.demo) $("aviso-demo").classList.remove("oculto");
+    $("texto-local").textContent = R.CIDADE + " - " + R.ESTADO;
+
+    // ---------- busca ----------
+    $("form-busca").addEventListener("submit", function (e) { e.preventDefault(); buscar(); });
+    $("chips").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip"); if (!b) return;
+      estado.categoria = b.dataset.cat;
+      Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle("ativo", c === b); });
+      desenhar();
+    });
+    $("botao-local").addEventListener("click", function () {
+      if (!navigator.geolocation) { R.aviso("Seu aparelho não informa a localização."); return; }
+      this.textContent = "Localizando...";
+      var botao = this;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        estado.lat = pos.coords.latitude; estado.lon = pos.coords.longitude;
+        botao.textContent = "Localização ligada"; botao.classList.add("ativo");
+        if (estado.termo) buscar();
+      }, function () {
+        botao.textContent = "Usar minha localização";
+        R.aviso("Não foi possível pegar a localização. A busca continua pela cidade.");
+      }, { enableHighAccuracy: false, timeout: 10000 });
+    });
+
+    function buscar() {
+      var termo = $("campo-busca").value.trim();
+      if (termo.length < 2) { R.aviso("Digite pelo menos 2 letras."); return; }
+      estado.termo = termo;
+      $("boas-vindas").classList.add("oculto");
+      $("resultado").innerHTML = '<div class="vazio"><p>Buscando nas lojas de ' + esc(R.CIDADE) + '...</p></div>';
+      api.buscar(termo, estado.lat, estado.lon).then(function (linhas) {
+        estado.ultimos = linhas || [];
+        desenhar();
+        api.registrarBusca(termo, estado.ultimos.length).catch(function () {});
+      }).catch(function (e) {
+        $("resultado").innerHTML = '<div class="vazio"><h3>Não deu para buscar agora</h3><p>' + esc(R.erroLegivel(e)) + '</p></div>';
+      });
+    }
+
+    function desenhar() {
+      if (!estado.termo) return;
+      var lista = estado.ultimos.filter(function (p) { return !estado.categoria || p.categoria === estado.categoria; });
+      if (!lista.length) {
+        $("resultado").innerHTML =
+          '<div class="cartao vazio"><div class="vazio-icone">' + I.busca + '</div>' +
+          '<h3>Nenhuma loja tem "' + esc(estado.termo) + '" agora</h3>' +
+          '<p>Tente outras palavras, só o nome da peça ou o modelo da moto ou do carro.<br>Sua busca avisa as lojas da cidade que essa peça está sendo procurada.</p></div>';
+        return;
+      }
+      var lojas = {};
+      lista.forEach(function (p) { lojas[p.loja_nome] = 1; });
+      var html = '<div class="faixa-resultado"><span><strong>' + lista.length + '</strong> resultado(s) em <strong>' +
+        Object.keys(lojas).length + '</strong> loja(s)</span><span>' +
+        (estado.lat != null ? "Atualizadas hoje primeiro, depois as mais perto" : "Atualizadas hoje primeiro. Ligue a localização para ver as mais perto") + '</span></div><div class="grade">';
+      lista.forEach(function (p, i) {
+        var veiculo = [p.marca_veiculo, p.modelo_veiculo, p.ano_aplicacao].filter(Boolean).join(" · ");
+        var selo = p.atualizado_hoje
+          ? '<span class="selo selo-verde">' + I.check + 'Estoque atualizado hoje</span>'
+          : p.estoque_em_dia
+          ? '<span class="selo selo-verde">' + I.check + 'Estoque atualizado ' + esc(R.tempoAtras(p.ultima_atualizacao_estoque)) + '</span>'
+          : '<span class="selo selo-amarelo">' + I.relogio + 'Atualizado ' + esc(R.tempoAtras(p.ultima_atualizacao_estoque)) + '</span>';
+        var qtd = p.quantidade_estoque <= 2
+          ? '<span class="selo selo-vermelho">Últimas ' + p.quantidade_estoque + ' un.</span>'
+          : '<span class="selo selo-cinza">' + p.quantidade_estoque + ' em estoque</span>';
+        var dist = p.distancia_km != null ? " · " + String(p.distancia_km).replace(".", ",") + " km" : "";
+        var catalogo = R.linkSeguro(p.loja_catalogo);
+        html += '<article class="cartao peca">' +
+          '<div class="peca-topo"><div><h3 class="peca-nome">' + esc(p.nome_peca) + '</h3>' +
+          '<div class="peca-veiculo">' + esc(veiculo || "Aplicação não informada") + '</div></div>' +
+          '<div class="preco">' + esc(R.dinheiro(p.preco)) + '</div></div>' +
+          '<div class="selos">' + qtd + selo + '</div>' +
+          '<div class="loja-linha"><div class="loja-avatar">' + esc(R.iniciais(p.loja_nome)) + '</div><div>' +
+          '<div class="loja-nome">' + esc(p.loja_nome) + '</div>' +
+          '<div class="loja-sub">' + esc(p.loja_bairro || R.CIDADE) + esc(dist) + '</div></div></div>' +
+          '<div class="peca-acoes">' +
+          '<button class="botao botao-whats" data-whats="' + i + '">' + I.whats + 'Chamar no WhatsApp</button>' +
+          (catalogo ? '<a class="botao botao-claro" href="' + esc(catalogo) + '" target="_blank" rel="noopener noreferrer">' + I.catalogo + 'Catálogo</a>' : '') +
+          '</div></article>';
+      });
+      $("resultado").innerHTML = html + '</div>';
+      estado.visiveis = lista;
+    }
+
+    $("resultado").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-whats]"); if (!b) return;
+      var p = estado.visiveis[Number(b.dataset.whats)];
+      var msg = "Olá! Vi no Rede de Peças que vocês têm: " + p.nome_peca +
+        ([p.marca_veiculo, p.modelo_veiculo].filter(Boolean).length ? " (" + [p.marca_veiculo, p.modelo_veiculo].filter(Boolean).join(" ") + ")" : "") +
+        ". Ainda tem disponível?";
+      var link = R.linkWhats(p.loja_whatsapp, msg);
+      if (!link) { R.aviso("Esta loja ainda não cadastrou o WhatsApp."); return; }
+      var janela = window.open(link, "_blank");
+      if (janela) janela.opener = null; else window.location.href = link;
+      api.registrarContato(p.peca_id).catch(function () {});
+    });
+
+    // ---------- conta do cliente (opcional) ----------
+    function abrirConta() { $("janela-conta").classList.remove("oculto"); desenharConta(); }
+    function fecharConta() { $("janela-conta").classList.add("oculto"); }
+    $("botao-conta").addEventListener("click", abrirConta);
+    $("janela-conta").addEventListener("click", function (e) {
+      if (e.target === this || e.target.closest("[data-fechar]")) fecharConta();
+    });
+
+    function atualizarTopo() {
+      $("texto-conta").textContent = estado.cliente ? estado.cliente.nome.split(" ")[0] : (estado.usuario ? "Minha conta" : "Entrar");
+    }
+
+    function desenharConta(modo, erro) {
+      var c = $("corpo-conta");
+      if (estado.usuario && !estado.cliente) {
+        $("titulo-conta").textContent = "Complete seu cadastro";
+        c.innerHTML = (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+          '<form id="form-perfil"><div class="campo"><label>Seu nome</label><input name="nome" required maxlength="80"></div>' +
+          '<div class="campo"><label>WhatsApp (opcional)</label><input name="whatsapp" inputmode="tel" placeholder="83 9 9999-9999"></div>' +
+          '<button class="botao botao-primario" style="width:100%">Salvar</button></form>' +
+          '<p style="margin-top:14px"><button class="botao botao-claro" id="botao-sair" style="width:100%">' + I.sair + 'Sair</button></p>';
+        $("form-perfil").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var f = new FormData(this);
+          api.salvarCliente({ nome: f.get("nome").trim(), whatsapp: f.get("whatsapp").trim() || null, cidade: R.CIDADE, estado: R.ESTADO })
+            .then(function (cli) { estado.cliente = cli; atualizarTopo(); desenharConta(); R.aviso("Cadastro salvo."); })
+            .catch(function (er) { desenharConta(null, R.erroLegivel(er)); });
+        });
+        $("botao-sair").addEventListener("click", sair);
+        return;
+      }
+      if (estado.cliente) {
+        $("titulo-conta").textContent = "Olá, " + estado.cliente.nome.split(" ")[0];
+        c.innerHTML = '<p style="color:var(--texto-2);margin-top:0">Suas últimas buscas</p><ul class="lista-simples cartao" id="lista-buscas"><li>Carregando...</li></ul>' +
+          '<p style="margin-top:14px"><button class="botao botao-claro" id="botao-sair" style="width:100%">' + I.sair + 'Sair</button></p>';
+        $("botao-sair").addEventListener("click", sair);
+        api.minhasBuscas().then(function (bs) {
+          $("lista-buscas").innerHTML = bs.length ? bs.map(function (b) {
+            return '<li><span>' + esc(b.termo) + '</span><span class="loja-sub">' + esc(R.dataBR(b.created_at)) + ' · ' + b.resultados + ' resultado(s)</span></li>';
+          }).join("") : '<li>Nenhuma busca ainda.</li>';
+        });
+        return;
+      }
+      modo = modo || "entrar";
+      $("titulo-conta").textContent = "Sua conta de cliente";
+      c.innerHTML = '<div class="abas"><button data-modo="entrar" class="' + (modo === "entrar" ? "ativo" : "") + '">Entrar</button>' +
+        '<button data-modo="criar" class="' + (modo === "criar" ? "ativo" : "") + '">Criar conta</button></div>' +
+        '<p style="color:var(--texto-2);margin-top:0;font-size:14px">Não precisa de conta para buscar. A conta guarda seu histórico de buscas.</p>' +
+        (erro ? '<p class="erro">' + esc(erro) + '</p>' : '') +
+        '<form id="form-entrada"><div class="campo"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>' +
+        '<div class="campo"><label>Senha</label><input name="senha" type="password" required minlength="6" autocomplete="' + (modo === "criar" ? "new-password" : "current-password") + '"></div>' +
+        '<button class="botao botao-primario" style="width:100%">' + (modo === "criar" ? "Criar conta" : "Entrar") + '</button></form>' +
+        '<p style="font-size:13px;color:var(--texto-2);margin-bottom:0">Tem uma loja? Use o <a href="lojista.html">painel do lojista</a>, com outro e-mail.</p>';
+      c.querySelector(".abas").addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (b) desenharConta(b.dataset.modo);
+      });
+      $("form-entrada").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = new FormData(this), email = f.get("email").trim(), senha = f.get("senha");
+        var acao = modo === "criar"
+          ? api.criarConta(email, senha, "cliente").then(function (r) {
+              if (r.precisaConfirmar) { desenharConta("entrar", "Conta criada. Abra o link que chegou no seu e-mail e depois entre aqui."); return null; }
+              return api.sessao();
+            })
+          : api.entrar(email, senha);
+        acao.then(function (u) {
+          if (!u) return;
+          estado.usuario = u;
+          return api.meuCliente().then(function (cli) { estado.cliente = cli; atualizarTopo(); desenharConta(); });
+        }).catch(function (er) { desenharConta(modo, R.erroLegivel(er)); });
+      });
+    }
+
+    function sair() {
+      api.sair().then(function () { estado.usuario = null; estado.cliente = null; atualizarTopo(); fecharConta(); });
+    }
+
+    api.sessao().then(function (u) {
+      estado.usuario = u;
+      if (u) return api.meuCliente().then(function (cli) { estado.cliente = cli; });
+    }).then(atualizarTopo).catch(function () {});
+  })();
+  </script>
+</body>
+</html>

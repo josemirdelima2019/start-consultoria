@@ -1,0 +1,4 @@
+codigo_sku,nome_peca,categoria,marca_veiculo,modelo_veiculo,ano_aplicacao,preco,quantidade_estoque
+A001,Pastilha de freio dianteira,moto,Honda,CG 160,2016 a 2023,35.90,4
+A002,Relação completa (coroa pinhão corrente),moto,Honda,CG 160,2016 a 2023,189.90,2
+B001,Filtro de óleo,carro,Fiat,Uno,2010 a 2015,24.50,10
